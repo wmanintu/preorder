@@ -1,28 +1,37 @@
-import { itemsCollection } from '../config/firebase'
+import { itemsCollection, db } from "../config/firebase";
+import {
+  query,
+  where,
+  getDocs,
+  addDoc,
+  doc,
+  deleteDoc,
+} from "firebase/firestore";
 
 export default {
-  async getItems (menuId) {
+  async getItems(menuId) {
     try {
-      let querySnapshot = await itemsCollection.where('menu_id', '==', menuId).get()
-      return querySnapshot
+      const q = query(itemsCollection, where("menu_id", "==", menuId));
+      let querySnapshot = await getDocs(q);
+      return querySnapshot;
     } catch (error) {
-      return error
+      return error;
     }
   },
-  async createItem (payload) {
+  async createItem(payload) {
     try {
-      let docRef = await itemsCollection.add(payload)
-      return docRef
+      let docRef = await addDoc(itemsCollection, payload);
+      return docRef;
     } catch (error) {
-      return error
+      return error;
     }
   },
-  async deleteItem (itemId) {
+  async deleteItem(itemId) {
     try {
-      let docRef = await itemsCollection.doc(itemId).delete()
-      return docRef
+      let docRef = await deleteDoc(doc(db, "items", itemId));
+      return docRef;
     } catch (error) {
-      return error
+      return error;
     }
-  }
-}
+  },
+};

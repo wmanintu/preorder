@@ -1,28 +1,29 @@
-import { menusCollection } from '../config/firebase'
+import { menusCollection, db } from "../config/firebase";
+import { getDocs, addDoc, doc, getDoc } from "firebase/firestore";
 
 export default {
-  async getMenus () {
+  async getMenus() {
     try {
-      let querySnapshots = await menusCollection.get()
-      return querySnapshots
+      let querySnapshots = await getDocs(menusCollection);
+      return querySnapshots;
     } catch (error) {
-      return error
+      return error;
     }
   },
-  async createMenu (data) {
+  async createMenu(data) {
     try {
-      let docRef = await menusCollection.add(data)
-      return docRef
+      let docRef = await addDoc(menusCollection, data);
+      return docRef;
     } catch (error) {
-      return error
+      return error;
     }
   },
-  async getMenu (menuId) {
+  async getMenu(menuId) {
     try {
-      let querySnapshot = await menusCollection.doc(menuId).get()
-      return querySnapshot
+      let querySnapshot = await getDoc(doc(db, "menus", menuId));
+      return querySnapshot;
     } catch (error) {
-      return error
+      return error;
     }
-  }
-}
+  },
+};

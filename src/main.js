@@ -1,45 +1,23 @@
-import Vue from 'vue'
-import App from './App.vue'
-import router from './config/router'
-import store from './store'
+import { createApp } from "vue";
+import App from "./App.vue";
+import router from "./config/router";
+import store from "./store";
 
-import {
-  Input,
-  Button,
-  Form,
-  FormItem,
-  Tabs,
-  TabPane,
-  Icon,
-  Row,
-  Col,
-  Loading,
-  Message
-} from 'element-ui'
-import 'element-ui/lib/theme-chalk/index.css'
-import 'element-ui/lib/theme-chalk/display.css'
-import lang from 'element-ui/lib/locale/lang/en'
-import locale from 'element-ui/lib/locale'
-locale.use(lang)
+import ElementPlus from "element-plus";
+import "element-plus/dist/index.css";
 
-Vue.use(Input)
-Vue.use(Form)
-Vue.use(FormItem)
-Vue.use(Tabs)
-Vue.use(TabPane)
-Vue.use(Icon)
-Vue.use(Row)
-Vue.use(Col)
-Vue.use(Button)
+// Import Element Plus icons
+import * as ElementPlusIconsVue from "@element-plus/icons-vue";
 
-Vue.use(Loading.directive)
-Vue.prototype.$loading = Loading.service
-Vue.prototype.$message = Message
+const app = createApp(App);
 
-Vue.config.productionTip = false
+// Register all icons
+for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+  app.component(key, component);
+}
 
-new Vue({
-  render: h => h(App),
-  router,
-  store
-}).$mount('#app')
+app.use(ElementPlus);
+app.use(router);
+app.use(store);
+
+app.mount("#app");

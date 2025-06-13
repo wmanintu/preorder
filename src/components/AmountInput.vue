@@ -1,60 +1,82 @@
 <template>
   <div class="input-container">
-    <el-button class="minus" :disabled="item.amount === 0" @click="handleAmountInput('minus')" icon="el-icon-minus" circle />
-    <div :class="item.amount > 0 ? 'amount-text-blue' : 'amount-text'">{{item.amount}}</div>
-    <el-button class="plus-button" @click="handleAmountInput('add')" icon="el-icon-plus" circle />
+    <el-button
+      class="minus"
+      :disabled="item.amount === 0"
+      @click="handleAmountInput('minus')"
+      :icon="Minus"
+      circle
+    />
+    <div :class="item.amount > 0 ? 'amount-text-blue' : 'amount-text'">
+      {{ item.amount }}
+    </div>
+    <el-button
+      class="plus-button"
+      @click="handleAmountInput('add')"
+      :icon="Plus"
+      circle
+    />
   </div>
 </template>
 
 <script>
-import { mapActions } from 'vuex'
-import { auth } from '../config/firebase'
+import { mapActions } from "vuex";
+import { auth } from "../config/firebase";
+import { Plus, Minus } from "@element-plus/icons-vue";
+
 export default {
-  props: [ 'item', 'index' ],
-  data () {
+  props: ["item", "index"],
+  data() {
     return {
-      auth: auth
-    }
+      auth: auth,
+      Plus,
+      Minus,
+    };
   },
   methods: {
     ...mapActions({
-      updateConsumer: 'Consumers/updateConsumer',
-      createConsumer: 'Consumers/createConsumer'
+      updateConsumer: "Consumers/updateConsumer",
+      createConsumer: "Consumers/createConsumer",
     }),
-    handleAmountInput (type) {
-      let consumer = this.findExistingConsumer()
+    handleAmountInput(type) {
+      let consumer = this.findExistingConsumer();
       if (consumer) {
-        let updatePayload = this.createUpdateConsumerPayload(type, consumer.consumerId)
-        this.updateConsumer(updatePayload)
+        let updatePayload = this.createUpdateConsumerPayload(
+          type,
+          consumer.consumerId
+        );
+        this.updateConsumer(updatePayload);
       } else {
-        let createPayload = this.createNewConsumerPayload()
-        this.createConsumer(createPayload)
+        let createPayload = this.createNewConsumerPayload();
+        this.createConsumer(createPayload);
       }
     },
-    findExistingConsumer () {
-      return this.item.consumers.find(consumer => consumer.user_id === this.auth.currentUser.uid)
+    findExistingConsumer() {
+      return this.item.consumers.find(
+        (consumer) => consumer.user_id === this.auth.currentUser.uid
+      );
     },
-    createNewConsumerPayload () {
+    createNewConsumerPayload() {
       return {
         item_id: this.item.id,
         menu_id: this.item.menu_id,
         user_id: this.auth.currentUser.uid,
         user_display_name: this.auth.currentUser.displayName,
-        amount: 1
-      }
+        amount: 1,
+      };
     },
-    createUpdateConsumerPayload (type, consumerId) {
+    createUpdateConsumerPayload(type, consumerId) {
       return {
         item_id: this.item.id,
         menu_id: this.item.menu_id,
         user_id: this.auth.currentUser.uid,
         user_display_name: this.auth.currentUser.displayName,
         consumerId: consumerId,
-        type: type
-      }
-    }
-  }
-}
+        type: type,
+      };
+    },
+  },
+};
 </script>
 
 <style scoped>

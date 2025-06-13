@@ -1,43 +1,55 @@
 <template>
   <div>
     <el-col class="card">
-        <div class="title-text">
-          Pre<br>
-          Order</div>
-        <el-button type="primary" @click.prevent="handleSignInFacebook" :loading="userLoading">
-          <i class="fab fa-facebook"></i> Sign in with Facebook
-        </el-button>
+      <div class="title-text">
+        Pre<br />
+        Order
+      </div>
+      <el-button
+        type="primary"
+        @click.prevent="handleSignInFacebook"
+        :loading="userLoading"
+      >
+        <i class="fab fa-facebook"></i> Sign in with Facebook
+      </el-button>
     </el-col>
   </div>
 </template>
 
 <script>
-import { mapGetters } from 'vuex'
-import { auth, authProvider } from '../config/firebase'
+import { mapGetters } from "vuex";
+import { auth } from "../config/firebase";
+import {
+  FacebookAuthProvider,
+  signInWithRedirect,
+  getRedirectResult,
+} from "firebase/auth";
+import { ElMessage } from "element-plus";
+
 export default {
   computed: {
     ...mapGetters({
-      userLoading: 'Users/getLoading'
-    })
+      userLoading: "Users/getLoading",
+    }),
   },
-  async created () {
+  async created() {
     try {
-      let result = await auth.getRedirectResult()
-      let user = auth.currentUser
-      if (result.credential && user) {
-        this.$router.push({ name: 'menu-list' })
+      let result = await getRedirectResult(auth);
+      let user = auth.currentUser;
+      if (result && result.credential && user) {
+        this.$router.push({ name: "menu-list" });
       }
     } catch (error) {
-      this.$message.error(error.message)
+      ElMessage.error(error.message);
     }
   },
   methods: {
-    handleSignInFacebook () {
-      let provider = new authProvider.FacebookAuthProvider()
-      auth.signInWithRedirect(provider)
-    }
-  }
-}
+    handleSignInFacebook() {
+      let provider = new FacebookAuthProvider();
+      signInWithRedirect(auth, provider);
+    },
+  },
+};
 </script>
 
 <style scoped>
@@ -45,8 +57,8 @@ export default {
   text-align: center;
   padding: 20px;
   background-color: #fff;
-  -webkit-transition: .3s;
-  transition: .3s;
+  -webkit-transition: 0.3s;
+  transition: 0.3s;
   border-radius: 4px;
 }
 .title-text {

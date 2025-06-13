@@ -1,35 +1,25 @@
-import firebase from 'firebase/app'
-import 'firebase/firestore'
-import 'firebase/auth'
+import { initializeApp } from "firebase/app";
+import { getFirestore, collection } from "firebase/firestore";
+import { getAuth } from "firebase/auth";
 
-var config = {
-  apiKey: process.env.VUE_APP_API_KEY,
-  authDomain: 'preorder-8a6e9.firebaseapp.com',
-  databaseURL: 'https://preorder-8a6e9.firebaseio.com',
-  projectId: 'preorder-8a6e9',
-  storageBucket: 'preorder-8a6e9.appspot.com',
-  messagingSenderId: '762948999290'
-}
+const config = {
+  apiKey: import.meta.env.VITE_API_KEY,
+  authDomain: "preorder-8a6e9.firebaseapp.com",
+  databaseURL: "https://preorder-8a6e9.firebaseio.com",
+  projectId: "preorder-8a6e9",
+  storageBucket: "preorder-8a6e9.appspot.com",
+  messagingSenderId: "762948999290",
+};
 
-firebase.initializeApp(config)
+const app = initializeApp(config);
 
 // firebase utils
-const db = firebase.firestore()
-const auth = firebase.auth()
-const authProvider = firebase.auth
-const currentUser = auth.currentUser
+const db = getFirestore(app);
+const auth = getAuth(app);
 
 // firebase collections
-const consumersCollection = db.collection('consumers')
-const itemsCollection = db.collection('items')
-const menusCollection = db.collection('menus')
+const consumersCollection = collection(db, "consumers");
+const itemsCollection = collection(db, "items");
+const menusCollection = collection(db, "menus");
 
-export {
-  db,
-  auth,
-  authProvider,
-  currentUser,
-  consumersCollection,
-  itemsCollection,
-  menusCollection
-}
+export { db, auth, consumersCollection, itemsCollection, menusCollection };

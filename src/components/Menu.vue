@@ -1,24 +1,23 @@
 <template>
   <div>
-    <h1>{{menu.data.name}}</h1>
-    <div class="time">{{formatTimestamp(menu.data.timestamp)}}</div>
-    <p>{{menu.data.desc}}</p>
+    <h1>{{ menu.data.name }}</h1>
+    <div class="time">{{ formatTimestamp(menu.data.timestamp) }}</div>
+    <p>{{ menu.data.desc }}</p>
   </div>
 </template>
 
 <script>
-import { formatUnixTimestamp } from '../util/formatDateTime'
+import { formatUnixTimestamp } from "../util/formatDateTime.js";
 export default {
-  props: [ 'menu' ],
+  props: ["menu"],
   methods: {
-    formatTimestamp (timestamp) {
+    formatTimestamp(timestamp) {
       if (timestamp) {
-        return formatUnixTimestamp(timestamp.seconds)
+        return formatUnixTimestamp(timestamp.seconds);
       }
-    }
-  }
-}
-
+    },
+  },
+};
 </script>
 
 <style scoped>

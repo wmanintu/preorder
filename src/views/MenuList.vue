@@ -1,51 +1,64 @@
 <template>
   <div>
-    <div style="text-align: right; margin-bottom: 10px;">
-      <el-button type="primary" icon="el-icon-plus" @click="redirect('menu-form')" circle/>
+    <div style="text-align: right; margin-bottom: 10px">
+      <el-button
+        type="primary"
+        :icon="Plus"
+        @click="redirect('menu-form')"
+        circle
+      />
     </div>
-    <div class="card" v-for="(menu, index) in menus" :key="index" @click="goToItemList(menus[index].id)">
-      <Menu :menu="menu"/>
+    <div
+      class="card"
+      v-for="(menu, index) in menus"
+      :key="index"
+      @click="goToItemList(menus[index].id)"
+    >
+      <Menu :menu="menu" />
     </div>
   </div>
 </template>
 
 <script>
-import Menu from '../components/Menu'
-import { mapGetters, mapActions } from 'vuex'
+import Menu from "../components/Menu.vue";
+import { mapGetters, mapActions } from "vuex";
+import { Plus } from "@element-plus/icons-vue";
+
 export default {
   components: {
-    Menu
+    Menu,
   },
-  data () {
+  data() {
     return {
-      inputItem: '',
-      isDisable: false
-    }
+      inputItem: "",
+      isDisable: false,
+      Plus,
+    };
   },
   computed: {
     ...mapGetters({
-      menus: 'Menus/getMenus'
-    })
+      menus: "Menus/getMenus",
+    }),
   },
-  created () {
-    this.setMenusListener()
+  created() {
+    this.setMenusListener();
   },
-  beforeDestroy () {
-    this.unsubMenusListener()
+  beforeUnmount() {
+    this.unsubMenusListener();
   },
   methods: {
     ...mapActions({
-      setMenusListener: 'Menus/setMenusListener',
-      unsubMenusListener: 'Menus/unsubMenusListener'
+      setMenusListener: "Menus/setMenusListener",
+      unsubMenusListener: "Menus/unsubMenusListener",
     }),
-    goToItemList (menuId) {
-      this.$router.push({ name: 'item-list', params: { menuId: menuId } })
+    goToItemList(menuId) {
+      this.$router.push({ name: "item-list", params: { menuId: menuId } });
     },
-    redirect (routeName) {
-      this.$router.push({ name: routeName })
-    }
-  }
-}
+    redirect(routeName) {
+      this.$router.push({ name: routeName });
+    },
+  },
+};
 </script>
 
 <style scoped>
@@ -54,8 +67,8 @@ export default {
   border: 1px solid #ebeef5;
   background-color: #fff;
   color: #303133;
-  -webkit-transition: .3s;
-  transition: .3s;
+  -webkit-transition: 0.3s;
+  transition: 0.3s;
   border-radius: 4px;
   margin-bottom: 10px;
 }
