@@ -1,20 +1,27 @@
 <template>
   <div class="input-container">
-    <el-button
-      class="minus"
-      :disabled="item.amount === 0"
+    <v-btn
+      class="minus-btn"
+      :disabled="item.amount === 0 || loading"
       @click="handleAmountInput('minus')"
-      :icon="Minus"
-      circle
+      :loading="loading && lastAction === 'minus'"
+      icon="mdi-minus"
+      size="small"
+      variant="outlined"
+      color="error"
     />
-    <div :class="item.amount > 0 ? 'amount-text-blue' : 'amount-text'">
+    <div :class="item.amount > 0 ? 'amount-text-active' : 'amount-text'">
       {{ item.amount }}
     </div>
-    <el-button
-      class="plus-button"
+    <v-btn
+      class="plus-btn"
+      :disabled="loading"
       @click="handleAmountInput('add')"
-      :icon="Plus"
-      circle
+      :loading="loading && lastAction === 'add'"
+      icon="mdi-plus"
+      size="small"
+      variant="outlined"
+      color="success"
     />
   </div>
 </template>
@@ -22,15 +29,14 @@
 <script>
 import { mapActions } from "vuex";
 import { auth } from "../config/firebase";
-import { Plus, Minus } from "@element-plus/icons-vue";
 
 export default {
   props: ["item", "index"],
   data() {
     return {
       auth: auth,
-      Plus,
-      Minus,
+      loading: false,
+      lastAction: null,
     };
   },
   methods: {
@@ -38,17 +44,28 @@ export default {
       updateConsumer: "Consumers/updateConsumer",
       createConsumer: "Consumers/createConsumer",
     }),
-    handleAmountInput(type) {
-      let consumer = this.findExistingConsumer();
-      if (consumer) {
-        let updatePayload = this.createUpdateConsumerPayload(
-          type,
-          consumer.consumerId
-        );
-        this.updateConsumer(updatePayload);
-      } else {
-        let createPayload = this.createNewConsumerPayload();
-        this.createConsumer(createPayload);
+    async handleAmountInput(type) {
+      this.loading = true;
+      this.lastAction = type;
+
+      try {
+        let consumer = this.findExistingConsumer();
+        if (consumer) {
+          let updatePayload = this.createUpdateConsumerPayload(
+            type,
+            consumer.consumerId
+          );
+          await this.updateConsumer(updatePayload);
+        } else {
+          let createPayload = this.createNewConsumerPayload();
+          await this.createConsumer(createPayload);
+        }
+      } catch (error) {
+        console.error("Error updating amount:", error);
+        this.$toast.error("Failed to update quantity. Please try again.");
+      } finally {
+        this.loading = false;
+        this.lastAction = null;
       }
     },
     findExistingConsumer() {
@@ -83,21 +100,30 @@ export default {
 .input-container {
   margin: 10px 0px;
   text-align: right;
-  line-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
 }
+
 .amount-text {
-  line-height: 40px;
-  vertical-align: -6px;
-  font-size: 35px;
-  margin: 0px 20px;
-  display: inline-block;
+  font-size: 2rem;
+  font-weight: 500;
+  min-width: 40px;
+  text-align: center;
+  color: rgb(var(--v-theme-on-surface-variant));
 }
-.amount-text-blue {
-  line-height: 40px;
-  vertical-align: -6px;
-  font-size: 35px;
-  margin: 0px 20px;
-  display: inline-block;
-  color: #00b250;
+
+.amount-text-active {
+  font-size: 2rem;
+  font-weight: 600;
+  min-width: 40px;
+  text-align: center;
+  color: rgb(var(--v-theme-success));
+}
+
+.minus-btn,
+.plus-btn {
+  flex-shrink: 0;
 }
 </style>

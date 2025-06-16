@@ -1,95 +1,86 @@
 <template>
-  <div id="app">
-    <el-row :gutter="10">
-      <el-col
-        :xs="{ span: 24 }"
-        :md="{ span: 8, offset: 8 }"
-        :lg="{ span: 8, offset: 8 }"
-      >
-        <div v-if="user" style="text-align: right">
-          <User :displayName="user.displayName" :photoUrl="user.photoUrl" />
-          <el-button type="primary" text @click.prevent="handleSignOut"
-            >Sign out</el-button
-          >
-        </div>
-      </el-col>
-    </el-row>
-    <el-row>
-      <el-col
-        :xs="24"
-        :sm="{ span: 14, offset: 5 }"
-        :md="{ span: 12, offset: 6 }"
-      >
-        <router-view></router-view>
-      </el-col>
-    </el-row>
-  </div>
+  <v-app>
+    <!-- Show loading screen while auth state is being initialized -->
+    <v-overlay
+      v-if="userLoading"
+      :model-value="userLoading"
+      class="align-center justify-center"
+    >
+      <v-progress-circular
+        indeterminate
+        size="64"
+        color="primary"
+      ></v-progress-circular>
+      <div class="mt-4">Loading...</div>
+    </v-overlay>
+
+    <!-- Main app content -->
+    <template v-if="!userLoading">
+      <Navigation v-if="user" :user="user" />
+
+      <v-main>
+        <v-container fluid>
+          <router-view></router-view>
+        </v-container>
+      </v-main>
+    </template>
+  </v-app>
 </template>
 
 <script>
 import { mapGetters, mapActions } from "vuex";
-import { auth, menusCollection } from "./config/firebase";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { onSnapshot } from "firebase/firestore";
-import { ElMessage } from "element-plus";
-import User from "./components/User.vue";
+import { auth } from "./config/firebase";
+import { onAuthStateChanged } from "firebase/auth";
+import Navigation from "./components/Navigation.vue";
 
 export default {
-  name: "App",
-  components: { User },
+  components: { Navigation },
   computed: {
     ...mapGetters({
       user: "Users/getUser",
+      userLoading: "Users/getLoading",
     }),
   },
-  async created() {
-    this.setUserLoading(true);
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        this.setUser({
-          id: user.uid,
-          displayName: user.displayName,
-          photoUrl: user.photoURL,
-        });
-        if (
-          this.$route.name === "login" ||
-          this.$route.name === "non-existing"
-        ) {
-          this.$router.push({ name: "menu-list" });
-        }
-        this.setUserLoading(false);
-      } else {
-        this.setUserLoading(false);
-        this.$router.push({ name: "login" });
-      }
-    });
+  mounted() {
+    // Use mounted instead of created to ensure DOM is ready
+    this.initAuth();
   },
   methods: {
     ...mapActions({
       setUser: "Users/setUser",
       setUserLoading: "Users/setLoading",
     }),
-    async handleSignOut() {
-      try {
-        var unsubscribe = onSnapshot(menusCollection, function () {});
-        unsubscribe();
-        this.setUser(null);
-        await signOut(auth);
-        this.$router.push({ name: "login" });
-      } catch (error) {
-        ElMessage.error("signout error");
-      }
+    initAuth() {
+      this.setUserLoading(true);
+
+      // Single auth state listener
+      const unsubscribe = onAuthStateChanged(auth, (user) => {
+        if (user) {
+          this.setUser({
+            id: user.uid,
+            displayName: user.displayName,
+            photoUrl: user.photoURL,
+            email: user.email,
+          });
+        } else {
+          this.setUser(null);
+        }
+        this.setUserLoading(false);
+      });
+
+      // Store unsubscribe function for cleanup
+      this.$authUnsubscribe = unsubscribe;
     },
+  },
+  beforeUnmount() {
+    // Clean up auth listener
+    if (this.$authUnsubscribe) {
+      this.$authUnsubscribe();
+    }
   },
 };
 </script>
 
-<style>
-#app {
-  font-family: "Avenir", Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  color: #2c3e50;
-  margin-top: 10px;
-}
+<style scoped>
+/* You can add custom styles here if needed */
 </style>

@@ -1,10 +1,16 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
+import vuetify from "vite-plugin-vuetify";
 import { resolve } from "path";
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    vuetify({
+      autoImport: true,
+    }),
+  ],
   resolve: {
     alias: {
       "@": resolve(__dirname, "src"),
@@ -24,7 +30,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ["vue", "vue-router", "vuex"],
-          elementPlus: ["element-plus"],
+          vuetify: ["vuetify"],
           firebase: ["firebase/app", "firebase/auth", "firebase/firestore"],
         },
       },

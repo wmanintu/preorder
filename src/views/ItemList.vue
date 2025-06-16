@@ -1,62 +1,87 @@
 <template>
-  <div>
-    <el-button :icon="ArrowLeft" @click="backMainMenu"></el-button>
+  <v-container>
+    <v-row class="mb-4">
+      <v-col>
+        <v-btn
+          @click="backMainMenu"
+          variant="text"
+          prepend-icon="mdi-arrow-left"
+        >
+          Back
+        </v-btn>
+      </v-col>
+    </v-row>
+
     <Menu :menu="menu" />
-    <el-input
-      :disabled="isDisable"
-      placeholder="Add item here"
-      v-model="inputItem"
-      @keyup.enter.native="handleAddInput"
-      clearable
-    >
-      <el-button
-        :disabled="isDisable"
-        slot="append"
-        :icon="Plus"
-        @click.stop="handleAddInput"
-      ></el-button>
-    </el-input>
-    <el-tabs v-model="activeName">
-      <el-tab-pane label="Main" name="first">
-        <div v-for="(item, index) in items" :key="index">
-          <el-col>
-            <el-col :span="12">
-              <Item :item="item" />
-              <div
+
+    <v-row class="mb-4">
+      <v-col>
+        <v-text-field
+          :disabled="isDisable"
+          placeholder="Add item here"
+          v-model="inputItem"
+          @keyup.enter="handleAddInput"
+          clearable
+          variant="outlined"
+        >
+          <template v-slot:append-inner>
+            <v-btn
+              :disabled="isDisable"
+              @click="handleAddInput"
+              icon="mdi-plus"
+              size="small"
+              variant="text"
+            ></v-btn>
+          </template>
+        </v-text-field>
+      </v-col>
+    </v-row>
+
+    <v-tabs v-model="activeName">
+      <v-tab value="first">Main</v-tab>
+      <v-tab value="second">Detail 1</v-tab>
+      <v-tab value="third">Detail 2</v-tab>
+    </v-tabs>
+
+    <v-tabs-window v-model="activeName">
+      <v-tabs-window-item value="first">
+        <v-row v-for="(item, index) in items" :key="index" class="mb-2">
+          <v-col cols="12" md="6">
+            <Item :item="item" />
+            <div class="consumer-names mt-2">
+              <span
                 class="consumer-name"
                 v-for="(consumer, cindex) in item.consumers"
                 :key="cindex"
               >
                 {{ consumer.user_display_name
-                }}<span v-if="cindex !== item.consumers.length - 1">,</span>
-              </div>
-            </el-col>
-            <el-col :span="12">
-              <AmountInput
-                @handleAmountInput="handleAmountInput"
-                :item="item"
-                :index="index"
-              />
-            </el-col>
-          </el-col>
-        </div>
-      </el-tab-pane>
-      <el-tab-pane label="Detail 1" name="second">
+                }}<span v-if="cindex !== item.consumers.length - 1">, </span>
+              </span>
+            </div>
+          </v-col>
+          <v-col cols="12" md="6">
+            <AmountInput :item="item" :index="index" />
+          </v-col>
+        </v-row>
+      </v-tabs-window-item>
+
+      <v-tabs-window-item value="second">
         <ItemAmount
           v-for="(item, iIndex) in itemAmount"
           :key="iIndex"
           :item="item"
         />
-      </el-tab-pane>
-      <el-tab-pane label="Detail 2" name="third">
+      </v-tabs-window-item>
+
+      <v-tabs-window-item value="third">
         <ConsumerAmount
           v-for="(consumer, cIndex) in consumers"
           :key="cIndex"
           :consumer="consumer"
         />
-      </el-tab-pane>
-    </el-tabs>
-  </div>
+      </v-tabs-window-item>
+    </v-tabs-window>
+  </v-container>
 </template>
 
 <script>
@@ -66,7 +91,6 @@ import AmountInput from "../components/AmountInput.vue";
 import ItemAmount from "../components/ItemAmount.vue";
 import ConsumerAmount from "../components/ConsumerAmount.vue";
 import { mapGetters, mapActions } from "vuex";
-import { ArrowLeft, Plus } from "@element-plus/icons-vue";
 
 export default {
   components: {
@@ -82,8 +106,6 @@ export default {
       inputItem: "",
       isDisable: false,
       activeName: "first",
-      ArrowLeft,
-      Plus,
     };
   },
   computed: {
@@ -102,7 +124,6 @@ export default {
   beforeUnmount() {
     this.unsubMenuListener();
     this.unsubItemsListener();
-    this.unsubConsumers();
     this.unsubConsumersListener();
     this.unsubConsumersItemListener();
   },
@@ -113,7 +134,6 @@ export default {
       createItem: "Items/createItem",
       setItemsListener: "Items/setItemsListener",
       unsubItemsListener: "Items/unsubItemsListener",
-      unsubConsumers: "Items/unsubConsumersListener",
       getConsumers: "Consumers/getConsumers",
       unsubConsumersListener: "Consumers/unsubConsumersListener",
       unsubConsumersItemListener: "Consumers/unsubConsumersItemListener",
@@ -124,31 +144,6 @@ export default {
     redirect(routeName) {
       this.$router.push({ name: routeName });
     },
-    handleAmountInput(data) {
-      switch (data.type) {
-        case "add":
-          this.updateItemQuantity({
-            itemId: data.index,
-            itemIndex: data.id,
-            amount: 1,
-          });
-          break;
-        case "subtract":
-          this.updateItemQuantity({
-            itemId: data.index,
-            itemIndex: data.id,
-            amount: 1,
-          });
-          break;
-        default:
-          this.updateItemQuantity({
-            itemId: data.index,
-            itemIndex: data.id,
-            amount: 1,
-          });
-          break;
-      }
-    },
     async handleAddInput() {
       this.isDisable = true;
       if (this.inputItem && this.isDisable) {
@@ -158,12 +153,15 @@ export default {
           item_name: this.inputItem,
         };
         try {
-          await this.createItem(payload);
+          const response = await this.createItem(payload);
+          console.log("Item created:", response);
           this.inputItem = "";
-          this.$message.success("added");
+          // Use Vuetify's snackbar for success message
+          this.$toast.success("Item added successfully");
           this.isDisable = false;
         } catch (error) {
-          this.$message.error("add fail");
+          // Use Vuetify's snackbar for error message
+          this.$toast.error("Failed to add item");
           this.isDisable = false;
         }
       }
@@ -173,23 +171,18 @@ export default {
 </script>
 
 <style scoped>
-.card {
-  padding: 20px;
-  border: 1px solid #ebeef5;
-  background-color: #fff;
-  color: #303133;
-  -webkit-transition: 0.3s;
-  transition: 0.3s;
-  border-radius: 4px;
-  overflow: hidden;
+.consumer-names {
+  min-height: 20px;
 }
-.card:hover {
-  cursor: pointer;
-  background-color: grey;
-}
+
 .consumer-name {
   font-size: 12px;
   font-style: italic;
-  display: inline;
+  color: rgb(var(--v-theme-on-surface-variant));
+}
+
+/* Vuetify-compatible hover effects */
+.v-card:hover {
+  box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
 }
 </style>

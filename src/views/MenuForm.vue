@@ -1,93 +1,110 @@
 <template>
-  <div>
-    <div style="margin-bottom: 10px">
-      <el-button :icon="ArrowLeft" @click="redirectTo('menu-list')"></el-button>
-    </div>
-
-    <h1>Create Menu</h1>
-    <el-form
-      :model="ruleForm"
-      :rules="rules"
-      ref="ruleForm"
-      label-width="120px"
-    >
-      <el-form-item label="Title" prop="name">
-        <el-input v-model="ruleForm.name"></el-input>
-      </el-form-item>
-      <el-form-item label="Description" prop="desc">
-        <el-input type="textarea" v-model="ruleForm.desc"></el-input>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" @click="submitForm('ruleForm')"
-          >Create</el-button
+  <v-container>
+    <v-row class="mb-4">
+      <v-col>
+        <v-btn
+          @click="redirectTo('menu-list')"
+          variant="text"
+          prepend-icon="mdi-arrow-left"
         >
-        <el-button @click="resetForm('ruleForm')">Reset</el-button>
-      </el-form-item>
-    </el-form>
-  </div>
+          Back
+        </v-btn>
+      </v-col>
+    </v-row>
+
+    <v-row>
+      <v-col cols="12" md="8" lg="6">
+        <v-card>
+          <v-card-title>
+            <h2>Create Menu</h2>
+          </v-card-title>
+
+          <v-card-text>
+            <v-form ref="form" v-model="valid" lazy-validation>
+              <v-text-field
+                v-model="ruleForm.name"
+                :rules="nameRules"
+                label="Title"
+                required
+                variant="outlined"
+                class="mb-3"
+              ></v-text-field>
+
+              <v-textarea
+                v-model="ruleForm.desc"
+                :rules="descRules"
+                label="Description"
+                variant="outlined"
+                rows="3"
+                class="mb-3"
+              ></v-textarea>
+            </v-form>
+          </v-card-text>
+
+          <v-card-actions>
+            <v-btn
+              color="primary"
+              @click="submitForm"
+              :loading="loading"
+              variant="elevated"
+            >
+              Create
+            </v-btn>
+            <v-btn @click="resetForm" variant="text"> Reset </v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-col>
+    </v-row>
+  </v-container>
 </template>
 
 <script>
 import { mapActions } from "vuex";
-import { ArrowLeft } from "@element-plus/icons-vue";
 
 export default {
   data() {
     return {
-      ArrowLeft,
+      valid: true,
+      loading: false,
       ruleForm: {
         name: "",
         desc: "",
         timestamp: "",
       },
-      rules: {
-        name: [
-          {
-            required: true,
-            message: "Please input menu title",
-            trigger: "blur",
-          },
-          {
-            min: 3,
-            max: 20,
-            message: "Length should be 3 to 20",
-            trigger: "blur",
-          },
-        ],
-        desc: [
-          {
-            required: false,
-            message: "Please input menu description",
-            trigger: "blur",
-          },
-        ],
-      },
+      nameRules: [
+        (v) => !!v || "Title is required",
+        (v) => (v && v.length >= 3) || "Title must be at least 3 characters",
+        (v) => (v && v.length <= 20) || "Title must be less than 20 characters",
+      ],
+      descRules: [
+        // Description is optional, so no required rule
+      ],
     };
   },
   methods: {
     ...mapActions({
       createMenu: "Menus/createMenu",
     }),
-    async submitForm(formName) {
-      this.$refs[formName].validate(async (valid) => {
-        if (valid) {
-          try {
-            let docRef = await this.createMenu(this.ruleForm);
-            if (docRef) {
-              this.$message("success");
-              this.$router.push({ name: "menu-list" });
-            }
-          } catch (error) {
-            this.$message.error("error");
+    async submitForm() {
+      const { valid } = await this.$refs.form.validate();
+
+      if (valid) {
+        this.loading = true;
+        try {
+          let docRef = await this.createMenu(this.ruleForm);
+          if (docRef) {
+            this.$toast.success("Menu created successfully");
+            this.$router.push({ name: "menu-list" });
           }
-        } else {
-          console.log("error submit!!");
-          return false;
+        } catch (error) {
+          this.$toast.error("Failed to create menu");
+        } finally {
+          this.loading = false;
         }
-      });
+      }
     },
-    resetForm(formName) {
-      this.$refs[formName].resetFields();
+    resetForm() {
+      this.$refs.form.reset();
     },
     redirectTo(routeName) {
       this.$router.push({ name: routeName });

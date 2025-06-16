@@ -70,62 +70,49 @@ const actions = {
         );
         let unsubConsumers = onSnapshot(
           consumersQuery,
-          async (consumerQuery) => {
+          async (consumerSnapshot) => {
             let consumers = [];
-            consumerQuery.forEach((doc) => {
+            consumerSnapshot.forEach((doc) => {
               let consumer = Object.assign({ consumerId: doc.id }, doc.data());
               consumers.push(consumer);
             });
-            items.map((item) => {
-              let matches = consumers.filter(
+
+            // Update items with consumer data
+            items.forEach((item) => {
+              // Get all consumers for this item
+              let itemConsumers = consumers.filter(
                 (consumer) => consumer.item_id === item.id
               );
-              item.consumers = [];
-              if (matches.length > 0) {
-                item.consumers = matches;
-              }
-              if (!item.amount) {
-                item.amount = 0;
-              }
+              item.consumers = itemConsumers;
+
+              // Set the current user's amount for this item
+              const currentUserConsumer = itemConsumers.find(
+                (consumer) => consumer.user_id === auth.currentUser?.uid
+              );
+              item.amount = currentUserConsumer
+                ? currentUserConsumer.amount
+                : 0;
             });
-            consumerQuery.docChanges().forEach(async (change) => {
-              if (change.type === "added") {
-                if (change.doc.data().user_id === auth.currentUser?.uid) {
-                  let matchIndex = findMatchingItemId(change.doc.data(), items);
-                  if (matchIndex >= 0) {
-                    items[matchIndex].amount = change.doc.data().amount;
-                  }
-                }
-              }
-              if (change.type === "modified") {
-                if (change.doc.data().user_id === auth.currentUser?.uid) {
-                  let matchIndex = findMatchingItemId(change.doc.data(), items);
-                  if (matchIndex >= 0) {
-                    items[matchIndex].amount = change.doc.data().amount;
-                  }
-                }
-                if (change.doc.data().amount === 0) {
-                  try {
-                    await deleteDoc(doc(db, "consumers", change.doc.id));
-                    console.log("Document successfully deleted!");
-                    let matchIndex = items.findIndex(
-                      (item) => item.id === change.doc.data().item_id
-                    );
-                    if (matchIndex >= 0) {
-                      let consumerIndex = items[matchIndex].consumers.findIndex(
-                        (consumer) =>
-                          consumer.user_id === change.doc.data().user_id
-                      );
-                      if (consumerIndex >= 0) {
-                        items[matchIndex].consumers.splice(consumerIndex, 1);
-                      }
-                    }
-                  } catch (error) {
-                    console.error("Error removing document: ", error);
-                  }
+
+            // Handle document changes for cleanup
+            consumerSnapshot.docChanges().forEach(async (change) => {
+              if (
+                change.type === "modified" &&
+                change.doc.data().amount === 0
+              ) {
+                // Delete consumer documents with 0 amount
+                try {
+                  await deleteDoc(doc(db, "consumers", change.doc.id));
+                  console.log(
+                    "Zero-amount consumer document deleted:",
+                    change.doc.id
+                  );
+                } catch (error) {
+                  console.error("Error removing zero-amount consumer:", error);
                 }
               }
             });
+
             commit("setItems", items);
           },
           (error) => {
