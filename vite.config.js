@@ -1,7 +1,7 @@
-import { defineConfig } from "vite";
-import vue from "@vitejs/plugin-vue";
-import vuetify from "vite-plugin-vuetify";
-import { resolve } from "path";
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import vuetify from 'vite-plugin-vuetify'
+import { resolve } from 'path'
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -13,7 +13,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      "@": resolve(__dirname, "src"),
+      '@': resolve(__dirname, 'src'),
     },
   },
   server: {
@@ -22,18 +22,18 @@ export default defineConfig({
     open: true,
   },
   build: {
-    outDir: "dist",
-    assetsDir: "assets",
+    outDir: 'dist',
+    assetsDir: 'assets',
     sourcemap: false,
-    target: "es2015",
+    target: 'es2015',
     rollupOptions: {
       output: {
         manualChunks: {
-          vendor: ["vue", "vue-router", "vuex"],
-          vuetify: ["vuetify"],
-          firebase: ["firebase/app", "firebase/auth", "firebase/firestore"],
+          vendor: ['vue', 'vue-router', 'vuex'],
+          vuetify: ['vuetify'],
+          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
         },
       },
     },
   },
-});
+})

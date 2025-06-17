@@ -14,12 +14,16 @@
 
     <v-row>
       <v-col cols="12" md="8" lg="6">
-        <v-card>
-          <v-card-title>
-            <h2>Create Menu</h2>
+        <v-card elevation="2">
+          <!-- Card Header -->
+          <v-card-title class="pa-4">
+            <h2 class="text-h5 font-weight-bold">Create Menu</h2>
           </v-card-title>
 
-          <v-card-text>
+          <v-divider></v-divider>
+
+          <!-- Card Content -->
+          <v-card-text class="pa-6">
             <v-form ref="form" v-model="valid" lazy-validation>
               <v-text-field
                 v-model="ruleForm.name"
@@ -27,7 +31,7 @@
                 label="Title"
                 required
                 variant="outlined"
-                class="mb-3"
+                class="mb-4"
               ></v-text-field>
 
               <v-textarea
@@ -36,21 +40,24 @@
                 label="Description"
                 variant="outlined"
                 rows="3"
-                class="mb-3"
               ></v-textarea>
             </v-form>
           </v-card-text>
 
-          <v-card-actions>
+          <v-divider></v-divider>
+
+          <!-- Card Footer -->
+          <v-card-actions class="pa-4 d-flex justify-end">
+            <v-btn @click="resetForm" size="large" class="mr-3"> Reset </v-btn>
             <v-btn
               color="primary"
               @click="submitForm"
               :loading="loading"
               variant="elevated"
+              size="large"
             >
               Create
             </v-btn>
-            <v-btn @click="resetForm" variant="text"> Reset </v-btn>
           </v-card-actions>
         </v-card>
       </v-col>
@@ -59,7 +66,7 @@
 </template>
 
 <script>
-import { mapActions } from "vuex";
+import { mapActions } from 'vuex'
 
 export default {
   data() {
@@ -67,50 +74,50 @@ export default {
       valid: true,
       loading: false,
       ruleForm: {
-        name: "",
-        desc: "",
-        timestamp: "",
+        name: '',
+        desc: '',
+        timestamp: '',
       },
       nameRules: [
-        (v) => !!v || "Title is required",
-        (v) => (v && v.length >= 3) || "Title must be at least 3 characters",
-        (v) => (v && v.length <= 20) || "Title must be less than 20 characters",
+        v => !!v || 'Title is required',
+        v => (v && v.length >= 3) || 'Title must be at least 3 characters',
+        v => (v && v.length <= 20) || 'Title must be less than 20 characters',
       ],
       descRules: [
         // Description is optional, so no required rule
       ],
-    };
+    }
   },
   methods: {
     ...mapActions({
-      createMenu: "Menus/createMenu",
+      createMenu: 'Menus/createMenu',
     }),
     async submitForm() {
-      const { valid } = await this.$refs.form.validate();
+      const { valid } = await this.$refs.form.validate()
 
       if (valid) {
-        this.loading = true;
+        this.loading = true
         try {
-          let docRef = await this.createMenu(this.ruleForm);
+          let docRef = await this.createMenu(this.ruleForm)
           if (docRef) {
-            this.$toast.success("Menu created successfully");
-            this.$router.push({ name: "menu-list" });
+            this.$toast.success('Menu created successfully')
+            this.$router.push({ name: 'menu-list' })
           }
         } catch (error) {
-          this.$toast.error("Failed to create menu");
+          this.$toast.error('Failed to create menu')
         } finally {
-          this.loading = false;
+          this.loading = false
         }
       }
     },
     resetForm() {
-      this.$refs.form.reset();
+      this.$refs.form.reset()
     },
     redirectTo(routeName) {
-      this.$router.push({ name: routeName });
+      this.$router.push({ name: routeName })
     },
   },
-};
+}
 </script>
 
 <style scoped></style>

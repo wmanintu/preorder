@@ -20,45 +20,45 @@
         md="4"
         lg="3"
       >
-        <Menu :menu="menu" />
+        <MenuCard :menu="menu" />
       </v-col>
     </v-row>
   </v-container>
 </template>
 
 <script>
-import Menu from "../components/Menu.vue";
-import { mapGetters, mapActions } from "vuex";
+import MenuCard from '../components/Menu.vue'
+import { mapGetters, mapActions } from 'vuex'
 
 export default {
   components: {
-    Menu,
+    MenuCard,
   },
   data() {
     return {
-      inputItem: "",
+      inputItem: '',
       isDisable: false,
-    };
+    }
   },
   computed: {
     ...mapGetters({
-      menus: "Menus/getMenus",
+      menus: 'Menus/getMenus',
     }),
   },
   created() {
-    this.setMenusListener();
+    this.setMenusListener()
   },
   beforeUnmount() {
-    this.unsubMenusListener();
+    this.unsubMenusListener()
   },
   methods: {
     ...mapActions({
-      setMenusListener: "Menus/setMenusListener",
-      unsubMenusListener: "Menus/unsubMenusListener",
+      setMenusListener: 'Menus/setMenusListener',
+      unsubMenusListener: 'Menus/unsubMenusListener',
     }),
     redirect(routeName) {
-      this.$router.push({ name: routeName });
+      this.$router.push({ name: routeName })
     },
   },
-};
+}
 </script>

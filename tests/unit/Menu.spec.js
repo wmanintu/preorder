@@ -1,4 +1,4 @@
-import { shallowMount , createLocalVue } from '@vue/test-utils'
+import { shallowMount, createLocalVue } from '@vue/test-utils'
 import Menu from '@/components/Menu.vue'
 
 const localVue = createLocalVue()
@@ -7,13 +7,13 @@ const menu = {
   data: {
     name: 'Gas Station',
     desc: 'description',
-    timestamp: 'tuesday'
-  }
+    timestamp: 'tuesday',
+  },
 }
 
 const wrapper = shallowMount(Menu, {
   localVue: localVue,
-  propsData: { menu }
+  propsData: { menu },
 })
 
 describe('Menu.vue', () => {

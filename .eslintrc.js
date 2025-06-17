@@ -4,19 +4,19 @@ module.exports = {
     es2022: true,
     node: true,
   },
-  extends: ["eslint:recommended", "plugin:vue/vue3-essential"],
+  extends: ['eslint:recommended', 'plugin:vue/vue3-essential'],
   globals: {
-    Atomics: "readonly",
-    SharedArrayBuffer: "readonly",
+    Atomics: 'readonly',
+    SharedArrayBuffer: 'readonly',
     process: true,
   },
   parserOptions: {
     ecmaVersion: 2022,
-    sourceType: "module",
+    sourceType: 'module',
   },
-  plugins: ["vue"],
+  plugins: ['vue'],
   rules: {
-    "no-console": "off",
-    "vue/multi-word-component-names": "off",
+    'no-console': 'off',
+    'vue/multi-word-component-names': 'off',
   },
-};
+}

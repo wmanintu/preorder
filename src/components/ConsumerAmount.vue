@@ -2,7 +2,7 @@
   <v-card class="consumer-amount-card mb-4" variant="outlined">
     <v-card-title class="consumer-name">
       <v-avatar size="32" class="mr-3">
-        {{ consumer.user_display_name?.charAt(0) || "U" }}
+        {{ consumer.user_display_name?.charAt(0) || 'U' }}
       </v-avatar>
       {{ consumer.user_display_name }}
     </v-card-title>
@@ -35,8 +35,8 @@
 
 <script>
 export default {
-  props: ["consumer"],
-};
+  props: ['consumer'],
+}
 </script>
 
 <style scoped>

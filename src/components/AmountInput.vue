@@ -27,51 +27,51 @@
 </template>
 
 <script>
-import { mapActions } from "vuex";
-import { auth } from "../config/firebase";
+import { mapActions } from 'vuex'
+import { auth } from '../config/firebase'
 
 export default {
-  props: ["item", "index"],
+  props: ['item', 'index'],
   data() {
     return {
       auth: auth,
       loading: false,
       lastAction: null,
-    };
+    }
   },
   methods: {
     ...mapActions({
-      updateConsumer: "Consumers/updateConsumer",
-      createConsumer: "Consumers/createConsumer",
+      updateConsumer: 'Consumers/updateConsumer',
+      createConsumer: 'Consumers/createConsumer',
     }),
     async handleAmountInput(type) {
-      this.loading = true;
-      this.lastAction = type;
+      this.loading = true
+      this.lastAction = type
 
       try {
-        let consumer = this.findExistingConsumer();
+        let consumer = this.findExistingConsumer()
         if (consumer) {
           let updatePayload = this.createUpdateConsumerPayload(
             type,
             consumer.consumerId
-          );
-          await this.updateConsumer(updatePayload);
+          )
+          await this.updateConsumer(updatePayload)
         } else {
-          let createPayload = this.createNewConsumerPayload();
-          await this.createConsumer(createPayload);
+          let createPayload = this.createNewConsumerPayload()
+          await this.createConsumer(createPayload)
         }
       } catch (error) {
-        console.error("Error updating amount:", error);
-        this.$toast.error("Failed to update quantity. Please try again.");
+        console.error('Error updating amount:', error)
+        this.$toast.error('Failed to update quantity. Please try again.')
       } finally {
-        this.loading = false;
-        this.lastAction = null;
+        this.loading = false
+        this.lastAction = null
       }
     },
     findExistingConsumer() {
       return this.item.consumers.find(
-        (consumer) => consumer.user_id === this.auth.currentUser.uid
-      );
+        consumer => consumer.user_id === this.auth.currentUser.uid
+      )
     },
     createNewConsumerPayload() {
       return {
@@ -80,7 +80,7 @@ export default {
         user_id: this.auth.currentUser.uid,
         user_display_name: this.auth.currentUser.displayName,
         amount: 1,
-      };
+      }
     },
     createUpdateConsumerPayload(type, consumerId) {
       return {
@@ -90,10 +90,10 @@ export default {
         user_display_name: this.auth.currentUser.displayName,
         consumerId: consumerId,
         type: type,
-      };
+      }
     },
   },
-};
+}
 </script>
 
 <style scoped>

@@ -33,7 +33,7 @@
 export default {
   methods: {
     goHome() {
-      this.$router.push({ name: "login" });
+      this.$router.push({ name: 'login' })
     },
   },
   created() {
@@ -42,7 +42,7 @@ export default {
     //   this.goHome();
     // }, 3000);
   },
-};
+}
 </script>
 
 <style scoped>

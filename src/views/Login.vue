@@ -41,7 +41,7 @@
               prepend-icon="mdi-facebook"
               height="56"
             >
-              {{ userLoading ? "Signing in..." : "Sign in with Facebook" }}
+              {{ userLoading ? 'Signing in...' : 'Sign in with Facebook' }}
             </v-btn>
 
             <div
@@ -58,116 +58,132 @@
 </template>
 
 <script>
-import { mapGetters, mapActions } from "vuex";
-import { auth } from "../config/firebase";
+import { mapGetters, mapActions } from 'vuex'
+import { auth } from '../config/firebase'
 import {
   FacebookAuthProvider,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
-} from "firebase/auth";
+} from 'firebase/auth'
 
 export default {
   computed: {
     ...mapGetters({
-      userLoading: "Users/getLoading",
+      userLoading: 'Users/getLoading',
     }),
   },
   async mounted() {
     // Check if user is already authenticated and redirect if needed
     if (auth.currentUser) {
-      console.log("User already authenticated, redirecting to menu-list");
-      this.$router.replace({ name: "menu-list" });
-      return;
+      console.log('User already authenticated, redirecting to menu-list')
+      this.$router.replace({ name: 'menu-list' })
+      return
     }
 
     // Only check for redirect result, don't set up another auth listener
     try {
-      const redirectResult = await getRedirectResult(auth);
+      const redirectResult = await getRedirectResult(auth)
       if (redirectResult && redirectResult.user) {
-        console.log("Redirect login successful:", redirectResult.user);
-        this.$toast.success("Login successful!");
+        console.log('Redirect login successful:', redirectResult.user)
+        this.$toast.success('Login successful!')
         // Manually redirect to menu-list
-        this.$router.replace({ name: "menu-list" });
+        this.$router.replace({ name: 'menu-list' })
       }
     } catch (error) {
-      console.error("Redirect result error:", error);
-      this.handleAuthError(error);
+      console.error('Redirect result error:', error)
+      this.handleAuthError(error)
     }
   },
   methods: {
     ...mapActions({
-      setUserLoading: "Users/setLoading",
+      setUserLoading: 'Users/setLoading',
     }),
 
     async handleSignInFacebook() {
-      if (this.userLoading) return; // Prevent double clicks
+      if (this.userLoading) return // Prevent double clicks
 
-      this.setUserLoading(true);
+      this.setUserLoading(true)
 
       try {
-        const provider = new FacebookAuthProvider();
-        provider.addScope("email");
-        provider.addScope("public_profile");
+        const provider = new FacebookAuthProvider()
+        provider.addScope('email')
+        provider.addScope('public_profile')
+
+        // Request additional fields to ensure we get profile picture
+        provider.setCustomParameters({
+          display: 'popup',
+        })
 
         if (this.isMobile()) {
           // Use redirect for mobile devices
-          await signInWithRedirect(auth, provider);
+          await signInWithRedirect(auth, provider)
           // Don't set loading to false here - page will redirect
         } else {
           // Use popup for desktop
-          const result = await signInWithPopup(auth, provider);
+          const result = await signInWithPopup(auth, provider)
           if (result && result.user) {
-            this.$toast.success("Login successful!");
+            console.log('Facebook login result:', result.user)
+            console.log('Photo URL:', result.user.photoURL)
+
+            // Get the Facebook profile picture in higher resolution
+            let photoUrl = result.user.photoURL
+            if (photoUrl && photoUrl.includes('facebook.com')) {
+              // Replace the default size with a larger size
+              photoUrl = photoUrl.replace('?', '?width=200&height=200&')
+            }
+
+            console.log('Enhanced photo URL:', photoUrl)
+
+            this.$toast.success('Login successful!')
             // Manually redirect to menu-list after successful login
-            this.$router.replace({ name: "menu-list" });
+            this.$router.replace({ name: 'menu-list' })
           }
         }
       } catch (error) {
-        this.handleAuthError(error);
+        this.handleAuthError(error)
       } finally {
         // Only reset loading if we're still on the login page
-        if (this.$route.name === "login") {
-          this.setUserLoading(false);
+        if (this.$route.name === 'login') {
+          this.setUserLoading(false)
         }
       }
     },
 
     handleAuthError(error) {
-      this.setUserLoading(false);
-      console.error("Auth error:", error);
+      this.setUserLoading(false)
+      console.error('Auth error:', error)
 
-      let errorMessage = "Login failed. Please try again.";
+      let errorMessage = 'Login failed. Please try again.'
 
       switch (error.code) {
-        case "auth/popup-blocked":
-          errorMessage =
-            "Popup was blocked. Please allow popups and try again.";
-          break;
-        case "auth/popup-closed-by-user":
-          errorMessage = "Login cancelled by user.";
-          break;
-        case "auth/account-exists-with-different-credential":
-          errorMessage = "An account already exists with this email address.";
-          break;
-        case "auth/network-request-failed":
-          errorMessage = "Network error. Please check your connection.";
-          break;
-        case "auth/invalid-api-key":
-          errorMessage = "Invalid API key. Please check your configuration.";
-          break;
+        case 'auth/popup-blocked':
+          errorMessage = 'Popup was blocked. Please allow popups and try again.'
+          break
+        case 'auth/popup-closed-by-user':
+          errorMessage = 'Login cancelled by user.'
+          break
+        case 'auth/account-exists-with-different-credential':
+          errorMessage = 'An account already exists with this email address.'
+          break
+        case 'auth/network-request-failed':
+          errorMessage = 'Network error. Please check your connection.'
+          break
+        case 'auth/invalid-api-key':
+          errorMessage = 'Invalid API key. Please check your configuration.'
+          break
         default:
-          errorMessage = error.message || errorMessage;
+          errorMessage = error.message || errorMessage
       }
 
-      this.$toast.error(errorMessage);
+      this.$toast.error(errorMessage)
     },
 
     isMobile() {
       return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
         navigator.userAgent
-      );
+      )
     },
   },
-};
+}
 </script>

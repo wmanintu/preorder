@@ -28,57 +28,68 @@
 </template>
 
 <script>
-import { mapGetters, mapActions } from "vuex";
-import { auth } from "./config/firebase";
-import { onAuthStateChanged } from "firebase/auth";
-import Navigation from "./components/Navigation.vue";
+import { mapGetters, mapActions } from 'vuex'
+import { auth } from './config/firebase'
+import { onAuthStateChanged } from 'firebase/auth'
+import Navigation from './components/Navigation.vue'
 
 export default {
   components: { Navigation },
   computed: {
     ...mapGetters({
-      user: "Users/getUser",
-      userLoading: "Users/getLoading",
+      user: 'Users/getUser',
+      userLoading: 'Users/getLoading',
     }),
   },
   mounted() {
     // Use mounted instead of created to ensure DOM is ready
-    this.initAuth();
+    this.initAuth()
   },
   methods: {
     ...mapActions({
-      setUser: "Users/setUser",
-      setUserLoading: "Users/setLoading",
+      setUser: 'Users/setUser',
+      setUserLoading: 'Users/setLoading',
     }),
     initAuth() {
-      this.setUserLoading(true);
+      this.setUserLoading(true)
 
       // Single auth state listener
-      const unsubscribe = onAuthStateChanged(auth, (user) => {
+      const unsubscribe = onAuthStateChanged(auth, user => {
         if (user) {
+          console.log('Auth state changed - user data:', user)
+
+          // Get enhanced photo URL for Facebook users
+          let photoUrl = user.photoURL
+          if (photoUrl && photoUrl.includes('facebook.com')) {
+            // Ensure we get a higher resolution Facebook profile picture
+            photoUrl = photoUrl.replace(/\?.*$/, '') + '?width=200&height=200'
+          }
+
+          console.log('Storing user with photo URL:', photoUrl)
+
           this.setUser({
             id: user.uid,
-            displayName: user.displayName,
-            photoUrl: user.photoURL,
+            displayName: user.displayName || 'Facebook User',
+            photoUrl: photoUrl,
             email: user.email,
-          });
+          })
         } else {
-          this.setUser(null);
+          this.setUser(null)
         }
-        this.setUserLoading(false);
-      });
+        this.setUserLoading(false)
+      })
 
       // Store unsubscribe function for cleanup
-      this.$authUnsubscribe = unsubscribe;
+      this.$authUnsubscribe = unsubscribe
     },
   },
   beforeUnmount() {
     // Clean up auth listener
     if (this.$authUnsubscribe) {
-      this.$authUnsubscribe();
+      this.$authUnsubscribe()
     }
   },
-};
+}
 </script>
 
 <style scoped>

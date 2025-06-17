@@ -85,12 +85,12 @@
 </template>
 
 <script>
-import Menu from "../components/Menu.vue";
-import Item from "../components/Item.vue";
-import AmountInput from "../components/AmountInput.vue";
-import ItemAmount from "../components/ItemAmount.vue";
-import ConsumerAmount from "../components/ConsumerAmount.vue";
-import { mapGetters, mapActions } from "vuex";
+import Menu from '../components/Menu.vue'
+import Item from '../components/Item.vue'
+import AmountInput from '../components/AmountInput.vue'
+import ItemAmount from '../components/ItemAmount.vue'
+import ConsumerAmount from '../components/ConsumerAmount.vue'
+import { mapGetters, mapActions } from 'vuex'
 
 export default {
   components: {
@@ -100,74 +100,74 @@ export default {
     ItemAmount,
     ConsumerAmount,
   },
-  props: ["menuId"],
+  props: ['menuId'],
   data() {
     return {
-      inputItem: "",
+      inputItem: '',
       isDisable: false,
-      activeName: "first",
-    };
+      activeName: 'first',
+    }
   },
   computed: {
     ...mapGetters({
-      menu: "Menus/getMenu",
-      items: "Items/getItems",
-      itemAmount: "Items/getItemAmount",
-      consumers: "Consumers/getConsumers",
+      menu: 'Menus/getMenu',
+      items: 'Items/getItems',
+      itemAmount: 'Items/getItemAmount',
+      consumers: 'Consumers/getConsumers',
     }),
   },
   created() {
-    this.setMenuListener(this.menuId);
-    this.setItemsListener(this.menuId);
-    this.getConsumers(this.menuId);
+    this.setMenuListener(this.menuId)
+    this.setItemsListener(this.menuId)
+    this.getConsumers(this.menuId)
   },
   beforeUnmount() {
-    this.unsubMenuListener();
-    this.unsubItemsListener();
-    this.unsubConsumersListener();
-    this.unsubConsumersItemListener();
+    this.unsubMenuListener()
+    this.unsubItemsListener()
+    this.unsubConsumersListener()
+    this.unsubConsumersItemListener()
   },
   methods: {
     ...mapActions({
-      setMenuListener: "Menus/setMenuListener",
-      unsubMenuListener: "Menus/unsubMenuListener",
-      createItem: "Items/createItem",
-      setItemsListener: "Items/setItemsListener",
-      unsubItemsListener: "Items/unsubItemsListener",
-      getConsumers: "Consumers/getConsumers",
-      unsubConsumersListener: "Consumers/unsubConsumersListener",
-      unsubConsumersItemListener: "Consumers/unsubConsumersItemListener",
+      setMenuListener: 'Menus/setMenuListener',
+      unsubMenuListener: 'Menus/unsubMenuListener',
+      createItem: 'Items/createItem',
+      setItemsListener: 'Items/setItemsListener',
+      unsubItemsListener: 'Items/unsubItemsListener',
+      getConsumers: 'Consumers/getConsumers',
+      unsubConsumersListener: 'Consumers/unsubConsumersListener',
+      unsubConsumersItemListener: 'Consumers/unsubConsumersItemListener',
     }),
     backMainMenu() {
-      this.$router.push({ name: "menu-list" });
+      this.$router.push({ name: 'menu-list' })
     },
     redirect(routeName) {
-      this.$router.push({ name: routeName });
+      this.$router.push({ name: routeName })
     },
     async handleAddInput() {
-      this.isDisable = true;
+      this.isDisable = true
       if (this.inputItem && this.isDisable) {
         let payload = {
           menu_id: this.menu.id,
           consumers: {},
           item_name: this.inputItem,
-        };
+        }
         try {
-          const response = await this.createItem(payload);
-          console.log("Item created:", response);
-          this.inputItem = "";
+          const response = await this.createItem(payload)
+          console.log('Item created:', response)
+          this.inputItem = ''
           // Use Vuetify's snackbar for success message
-          this.$toast.success("Item added successfully");
-          this.isDisable = false;
+          this.$toast.success('Item added successfully')
+          this.isDisable = false
         } catch (error) {
           // Use Vuetify's snackbar for error message
-          this.$toast.error("Failed to add item");
-          this.isDisable = false;
+          this.$toast.error('Failed to add item')
+          this.isDisable = false
         }
       }
     },
   },
-};
+}
 </script>
 
 <style scoped>
@@ -183,6 +183,8 @@ export default {
 
 /* Vuetify-compatible hover effects */
 .v-card:hover {
-  box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+  box-shadow:
+    0 4px 8px 0 rgba(0, 0, 0, 0.2),
+    0 6px 20px 0 rgba(0, 0, 0, 0.19);
 }
 </style>

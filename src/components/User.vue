@@ -9,8 +9,8 @@
 
 <script>
 export default {
-  props: ["displayName", "photoUrl"],
-};
+  props: ['displayName', 'photoUrl'],
+}
 </script>
 
 <style scoped></style>

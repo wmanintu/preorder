@@ -1,8 +1,8 @@
-import { createStore } from "vuex";
-import MenuModule from "./modules/menu";
-import ItemModule from "./modules/item";
-import ConsumerModule from "./modules/consumers";
-import UserModule from "./modules/user";
+import { createStore } from 'vuex'
+import MenuModule from './modules/menu'
+import ItemModule from './modules/item'
+import ConsumerModule from './modules/consumers'
+import UserModule from './modules/user'
 
 const store = createStore({
   modules: {
@@ -11,6 +11,6 @@ const store = createStore({
     Consumers: ConsumerModule,
     Users: UserModule,
   },
-});
+})
 
-export default store;
+export default store

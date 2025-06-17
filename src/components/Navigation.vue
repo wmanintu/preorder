@@ -3,9 +3,14 @@
     <!-- User Welcome Section at Start -->
     <div class="d-flex align-center pa-2 px-4">
       <v-avatar size="40" class="mr-3">
-        <v-img v-if="user?.photoUrl" :src="user.photoUrl" alt="User Avatar" />
+        <v-img
+          v-if="user?.photoUrl"
+          :src="user.photoUrl"
+          alt="User Avatar"
+          @error="onImageError"
+        />
         <span v-else class="text-h6">{{
-          user?.displayName?.charAt(0) || "U"
+          user?.displayName?.charAt(0) || 'U'
         }}</span>
       </v-avatar>
 
@@ -14,7 +19,7 @@
           Hello 👋,
         </div>
         <div class="text-subtitle-1 font-weight-medium">
-          {{ user?.displayName || "User" }}
+          {{ user?.displayName || 'User' }}
         </div>
       </div>
     </div>
@@ -43,7 +48,7 @@
         prepend-icon="mdi-logout"
         class="flex-shrink-0 d-none d-sm-flex"
       >
-        {{ signOutLoading ? "Signing Out..." : "Sign Out" }}
+        {{ signOutLoading ? 'Signing Out...' : 'Sign Out' }}
       </v-btn>
 
       <!-- Sign Out Button (Mobile - Icon Only) -->
@@ -62,14 +67,14 @@
 </template>
 
 <script>
-import { ref, onMounted } from "vue";
-import { useTheme } from "vuetify";
-import { useRouter } from "vue-router";
-import { auth } from "../config/firebase";
-import { signOut } from "firebase/auth";
+import { ref, onMounted } from 'vue'
+import { useTheme } from 'vuetify'
+import { useRouter } from 'vue-router'
+import { auth } from '../config/firebase'
+import { signOut } from 'firebase/auth'
 
 export default {
-  name: "Navigation",
+  name: 'Navigation',
   props: {
     user: {
       type: Object,
@@ -77,69 +82,73 @@ export default {
     },
   },
   setup(props) {
-    const theme = useTheme();
-    const router = useRouter();
-    const isDark = ref(false);
-    const signOutLoading = ref(false);
+    const theme = useTheme()
+    const router = useRouter()
+    const isDark = ref(false)
+    const signOutLoading = ref(false)
 
     // Initialize theme from localStorage or system preference
     const initializeTheme = () => {
-      const savedTheme = localStorage.getItem("theme");
+      const savedTheme = localStorage.getItem('theme')
       if (savedTheme) {
-        isDark.value = savedTheme === "dark";
+        isDark.value = savedTheme === 'dark'
       } else {
         // Check system preference
-        isDark.value = window.matchMedia(
-          "(prefers-color-scheme: dark)"
-        ).matches;
+        isDark.value = window.matchMedia('(prefers-color-scheme: dark)').matches
         // Save the initial preference
-        localStorage.setItem("theme", isDark.value ? "dark" : "light");
+        localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
       }
-      applyTheme();
-    };
+      applyTheme()
+    }
 
     // Apply theme to Vuetify
     const applyTheme = () => {
-      theme.global.name.value = isDark.value ? "dark" : "light";
-    };
+      theme.global.name.value = isDark.value ? 'dark' : 'light'
+    }
 
     // Toggle theme
-    const toggleTheme = (value) => {
-      isDark.value = value;
-      localStorage.setItem("theme", isDark.value ? "dark" : "light");
-      applyTheme();
-    };
+    const toggleTheme = value => {
+      isDark.value = value
+      localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
+      applyTheme()
+    }
 
     // Handle sign out - Simple approach
     const handleSignOut = () => {
-      console.log("Sign out clicked - immediate redirect");
+      console.log('Sign out clicked - immediate redirect')
 
       if (signOutLoading.value) {
-        return;
+        return
       }
 
-      signOutLoading.value = true;
+      signOutLoading.value = true
 
       // Try to sign out in background, but don't wait
-      signOut(auth).catch((error) => {
-        console.error("Background signOut error:", error);
-      });
+      signOut(auth).catch(error => {
+        console.error('Background signOut error:', error)
+      })
 
       // Immediately redirect
-      console.log("Redirecting immediately...");
-      window.location.href = "/";
-    };
+      console.log('Redirecting immediately...')
+      window.location.href = '/'
+    }
 
     onMounted(() => {
-      initializeTheme();
-    });
+      initializeTheme()
+    })
+
+    const onImageError = () => {
+      console.log('Profile image failed to load')
+      // Could implement fallback logic here if needed
+    }
 
     return {
       isDark,
       signOutLoading,
       toggleTheme,
       handleSignOut,
-    };
+      onImageError,
+    }
   },
-};
+}
 </script>
