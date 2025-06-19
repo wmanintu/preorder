@@ -41,24 +41,21 @@ export default {
   },
   methods: {
     ...mapActions({
-      updateConsumer: 'Consumers/updateConsumer',
-      createConsumer: 'Consumers/createConsumer',
+      updateOrder: 'Orders/updateOrder',
+      createOrder: 'Orders/createOrder',
     }),
     async handleAmountInput(type) {
       this.loading = true
       this.lastAction = type
 
       try {
-        let consumer = this.findExistingConsumer()
-        if (consumer) {
-          let updatePayload = this.createUpdateConsumerPayload(
-            type,
-            consumer.consumerId
-          )
-          await this.updateConsumer(updatePayload)
+        let order = this.findExistingOrder()
+        if (order) {
+          let updatePayload = this.createUpdateOrderPayload(type, order.orderId)
+          await this.updateOrder(updatePayload)
         } else {
-          let createPayload = this.createNewConsumerPayload()
-          await this.createConsumer(createPayload)
+          let createPayload = this.createNewOrderPayload()
+          await this.createOrder(createPayload)
         }
       } catch (error) {
         console.error('Error updating amount:', error)
@@ -68,27 +65,27 @@ export default {
         this.lastAction = null
       }
     },
-    findExistingConsumer() {
-      return this.item.consumers.find(
-        consumer => consumer.user_id === this.auth.currentUser.uid
+    findExistingOrder() {
+      return this.item.orders.find(
+        order => order.user_id === this.auth.currentUser.uid
       )
     },
-    createNewConsumerPayload() {
+    createNewOrderPayload() {
       return {
         item_id: this.item.id,
         menu_id: this.item.menu_id,
         user_id: this.auth.currentUser.uid,
         user_display_name: this.auth.currentUser.displayName,
-        amount: 1,
+        quantity: 1,
       }
     },
-    createUpdateConsumerPayload(type, consumerId) {
+    createUpdateOrderPayload(type, orderId) {
       return {
         item_id: this.item.id,
         menu_id: this.item.menu_id,
         user_id: this.auth.currentUser.uid,
         user_display_name: this.auth.currentUser.displayName,
-        consumerId: consumerId,
+        orderId: orderId,
         type: type,
       }
     },

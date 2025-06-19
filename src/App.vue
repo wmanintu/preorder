@@ -1,6 +1,5 @@
 <template>
   <v-app>
-    <!-- Show loading screen while auth state is being initialized -->
     <v-overlay
       v-if="userLoading"
       :model-value="userLoading"
@@ -16,7 +15,7 @@
 
     <!-- Main app content -->
     <template v-if="!userLoading">
-      <Navigation v-if="user" :user="user" />
+      <Navigation v-if="!isLoginPage" />
 
       <v-main>
         <v-container fluid>
@@ -28,18 +27,19 @@
 </template>
 
 <script>
-import { mapGetters, mapActions } from 'vuex'
+import { mapActions, mapState } from 'vuex'
 import { auth } from './config/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
-import Navigation from './components/Navigation.vue'
+import Navigation from './components/Navigation/index.vue'
+import userApi from './api/user.js'
 
 export default {
   components: { Navigation },
   computed: {
-    ...mapGetters({
-      user: 'Users/getUser',
-      userLoading: 'Users/getLoading',
-    }),
+    ...mapState('Users', ['user', 'userLoading']),
+    isLoginPage() {
+      return this.$route.name === 'login'
+    },
   },
   mounted() {
     // Use mounted instead of created to ensure DOM is ready
@@ -58,19 +58,10 @@ export default {
         if (user) {
           console.log('Auth state changed - user data:', user)
 
-          // Get enhanced photo URL for Facebook users
-          let photoUrl = user.photoURL
-          if (photoUrl && photoUrl.includes('facebook.com')) {
-            // Ensure we get a higher resolution Facebook profile picture
-            photoUrl = photoUrl.replace(/\?.*$/, '') + '?width=200&height=200'
-          }
-
-          console.log('Storing user with photo URL:', photoUrl)
-
           this.setUser({
-            id: user.uid,
+            uid: user.uid, // Use uid to match the error message expectation
+            id: user.uid, // Keep id for backward compatibility
             displayName: user.displayName || 'Facebook User',
-            photoUrl: photoUrl,
             email: user.email,
           })
         } else {

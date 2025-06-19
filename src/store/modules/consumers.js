@@ -247,13 +247,14 @@ const actions = {
    * Unsubscribes from the consumers item listener
    * @param {Object} context - Vuex action context
    */
-  unsubConsumersItemListener({ state }) {
+  unsubConsumersItemListener({ state, commit }) {
     if (
       state.unsubConsumersItemListener &&
       typeof state.unsubConsumersItemListener === 'function'
     ) {
       try {
         state.unsubConsumersItemListener()
+        commit('clearConsumersState')
         console.log('Successfully unsubscribed from consumers item listener')
       } catch (error) {
         console.error(
@@ -323,6 +324,9 @@ const actions = {
 const mutations = {
   setConsumers(state, consumers) {
     state.consumers = consumers
+  },
+  clearConsumersState(state) {
+    state.consumers = []
   },
   setUnsubConsumersListener(state, data) {
     state.unsubConsumersListener = data

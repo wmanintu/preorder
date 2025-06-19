@@ -3,17 +3,12 @@ import { getFirestore, collection } from 'firebase/firestore'
 import { getAuth, connectAuthEmulator } from 'firebase/auth'
 
 const config = {
-  apiKey:
-    import.meta.env.VITE_API_KEY || 'AIzaSyAWnAZ0fkL7Tb7rd9m8SzYaSdjXp8hGau0',
-  authDomain:
-    import.meta.env.VITE_AUTH_DOMAIN || 'preorder-8a6e9.firebaseapp.com',
-  databaseURL:
-    import.meta.env.VITE_DATABASE_URL ||
-    'https://preorder-8a6e9.firebaseio.com',
-  projectId: import.meta.env.VITE_PROJECT_ID || 'preorder-8a6e9',
-  storageBucket:
-    import.meta.env.VITE_STORAGE_BUCKET || 'preorder-8a6e9.appspot.com',
-  messagingSenderId: import.meta.env.VITE_MESSAGING_SENDER_ID || '762948999290',
+  apiKey: import.meta.env.VITE_API_KEY,
+  authDomain: import.meta.env.VITE_AUTH_DOMAIN,
+  databaseURL: import.meta.env.VITE_DATABASE_URL,
+  projectId: import.meta.env.VITE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_MESSAGING_SENDER_ID,
   appId: import.meta.env.VITE_APP_ID, // Add this for Facebook Auth
 }
 
@@ -47,5 +42,17 @@ if (
 const consumersCollection = collection(db, 'consumers')
 const itemsCollection = collection(db, 'items')
 const menusCollection = collection(db, 'menus')
+const ordersCollection = collection(db, 'orders')
+const usersCollection = collection(db, 'users')
+const logsCollection = collection(db, 'logs')
 
-export { db, auth, consumersCollection, itemsCollection, menusCollection }
+export {
+  db,
+  auth,
+  consumersCollection,
+  itemsCollection,
+  menusCollection,
+  ordersCollection,
+  usersCollection,
+  logsCollection,
+}

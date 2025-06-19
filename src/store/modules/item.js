@@ -123,8 +123,9 @@ const actions = {
     )
     commit('setUnsubItems', unsubItems)
   },
-  unsubItemsListener({ state }) {
+  unsubItemsListener({ state, commit }) {
     state.unsubItems()
+    commit('clearItemsState')
   },
   unsubConsumersListener({ state }) {
     state.unsubConsumers()
@@ -146,6 +147,9 @@ const actions = {
 const mutations = {
   setItems(state, items) {
     state.items = items
+  },
+  clearItemsState(state) {
+    state.items = []
   },
   setUnsubItems(state, data) {
     state.unsubItems = data

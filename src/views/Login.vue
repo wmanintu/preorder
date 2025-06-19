@@ -66,8 +66,15 @@ import {
   signInWithRedirect,
   getRedirectResult,
 } from 'firebase/auth'
+import userApi from '../api/user.js'
+import { useToast } from 'vue-toastification'
 
 export default {
+  setup() {
+    // Create a toast instance
+    const toast = useToast()
+    return { toast }
+  },
   computed: {
     ...mapGetters({
       userLoading: 'Users/getLoading',
@@ -86,7 +93,19 @@ export default {
       const redirectResult = await getRedirectResult(auth)
       if (redirectResult && redirectResult.user) {
         console.log('Redirect login successful:', redirectResult.user)
-        this.$toast.success('Login successful!')
+
+        // Handle user registration/login tracking
+        try {
+          await this.handleUserRegistration(redirectResult.user)
+        } catch (registrationError) {
+          console.error(
+            'User registration failed after redirect:',
+            registrationError
+          )
+          // Continue with login even if registration tracking fails
+        }
+
+        this.toast.success('Login successful!')
         // Manually redirect to menu-list
         this.$router.replace({ name: 'menu-list' })
       }
@@ -110,7 +129,6 @@ export default {
         provider.addScope('email')
         provider.addScope('public_profile')
 
-        // Request additional fields to ensure we get profile picture
         provider.setCustomParameters({
           display: 'popup',
         })
@@ -124,20 +142,21 @@ export default {
           const result = await signInWithPopup(auth, provider)
           if (result && result.user) {
             console.log('Facebook login result:', result.user)
-            console.log('Photo URL:', result.user.photoURL)
 
-            // Get the Facebook profile picture in higher resolution
-            let photoUrl = result.user.photoURL
-            if (photoUrl && photoUrl.includes('facebook.com')) {
-              // Replace the default size with a larger size
-              photoUrl = photoUrl.replace('?', '?width=200&height=200&')
+            // Handle user registration/login tracking
+            try {
+              await this.handleUserRegistration(result.user)
+            } catch (registrationError) {
+              console.error('User registration failed:', registrationError)
+              // Continue with login even if registration tracking fails
             }
 
-            console.log('Enhanced photo URL:', photoUrl)
-
-            this.$toast.success('Login successful!')
+            this.toast.success('Login successful!')
             // Manually redirect to menu-list after successful login
             this.$router.replace({ name: 'menu-list' })
+          } else {
+            console.error('Facebook login failed: No user data received')
+            this.toast.error('Login failed. Please try again.')
           }
         }
       } catch (error) {
@@ -176,13 +195,56 @@ export default {
           errorMessage = error.message || errorMessage
       }
 
-      this.$toast.error(errorMessage)
+      this.toast.error(errorMessage)
     },
 
     isMobile() {
       return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
         navigator.userAgent
       )
+    },
+
+    async handleUserRegistration(user) {
+      try {
+        // Check if user exists in Firestore
+        const userDoc = await userApi.getUser(user.uid)
+
+        if (!userDoc.exists()) {
+          // First time login - create user document
+          console.log('First time login - creating user document')
+          const userData = {
+            created_at: new Date().toISOString(),
+            display_name: user.displayName || 'Facebook User',
+            facebook_id: user.uid,
+            last_login: new Date().toISOString(),
+            photo_url: null, // Will be set when user uploads photo
+            updated_date: new Date().toISOString(),
+          }
+
+          const createResult = await userApi.createUser(user.uid, userData)
+          if (createResult && createResult.success) {
+            console.log('User document created successfully')
+            this.toast.success('Welcome! Your account has been created.')
+          } else {
+            console.warn('User creation result was unexpected:', createResult)
+          }
+        } else {
+          // Existing user - update last login
+          console.log('Existing user - updating last login')
+          const updateResult = await userApi.updateLastLogin(user.uid)
+          if (updateResult && updateResult.success) {
+            console.log('Last login updated successfully')
+          } else {
+            console.warn(
+              'Last login update result was unexpected:',
+              updateResult
+            )
+          }
+        }
+      } catch (error) {
+        console.error('Error handling user registration:', error)
+        // Don't throw error to prevent login flow from breaking
+      }
     },
   },
 }

@@ -3,8 +3,9 @@ import { auth } from './firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import Login from '../views/Login.vue'
 import MenuList from '../views/MenuList.vue'
-import MenuForm from '../views/MenuForm.vue'
-import ItemList from '../views/ItemList.vue'
+import CreateMenuForm from '../views/CreateMenuForm.vue'
+import UpdateMenuForm from '../views/UpdateMenuForm.vue'
+import MenuDetail from '../views/MenuDetail.vue'
 import NotFound from '../views/NotFound.vue'
 
 const routes = [
@@ -21,16 +22,23 @@ const routes = [
     meta: { requiresAuth: true }, // Require authentication
   },
   {
-    path: '/item-list/:menuId?',
-    name: 'item-list',
-    component: ItemList,
+    path: '/menu-list/new',
+    name: 'menu-form-create',
+    component: CreateMenuForm,
+    meta: { requiresAuth: true }, // Require authentication
+  },
+  {
+    path: '/menu-list/:id',
+    name: 'menu-detail',
+    component: MenuDetail,
     props: true,
     meta: { requiresAuth: true }, // Require authentication
   },
   {
-    path: '/menu-form',
-    name: 'menu-form',
-    component: MenuForm,
+    path: '/menu-list/:id/edit',
+    name: 'menu-form-edit',
+    component: UpdateMenuForm,
+    props: true,
     meta: { requiresAuth: true }, // Require authentication
   },
   {
@@ -47,7 +55,6 @@ const router = createRouter({
 
 // Track auth state initialization
 let authStateInitialized = false
-let pendingRoute = null
 
 // Promise to wait for auth state to be initialized
 const waitForAuthInit = () => {
