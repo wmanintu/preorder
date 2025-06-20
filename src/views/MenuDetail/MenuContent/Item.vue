@@ -33,11 +33,6 @@
           v-if="item.usersWhoOrdered && item.usersWhoOrdered.length > 0"
           class="mt-4"
         >
-          <!-- <h6 class="text-h6 mb-3 text-medium-emphasis">
-            <v-icon size="small" class="mr-2">mdi-account-group</v-icon>
-            Orders
-          </h6> -->
-
           <div class="d-flex flex-wrap ga-2">
             <template
               v-for="(user, index) in item.usersWhoOrdered"
