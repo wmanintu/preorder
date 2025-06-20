@@ -42,16 +42,8 @@
             class="mb-4"
           ></v-textarea>
 
-          <v-switch
-            v-model="ruleForm.active"
-            label="Active"
-            color="primary"
-            class="mb-6"
-            hide-details
-          ></v-switch>
-
           <!-- Form Actions -->
-          <div class="d-flex justify-end gap-3">
+          <div class="d-flex justify-end ga-3">
             <v-btn @click="resetForm(form)" size="large" variant="outlined">
               Reset
             </v-btn>

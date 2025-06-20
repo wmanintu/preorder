@@ -18,12 +18,41 @@
             :menu-id="menuId"
             :user-id="currentUser.uid"
             :user-display-name="currentUser.displayName || currentUser.email"
+            :user-email="currentUser.email"
             :quantity="item.quantity"
           />
 
           <!-- Show login message if no user -->
           <div v-else class="text-body-2 text-medium-emphasis">
             Login to order
+          </div>
+        </div>
+
+        <!-- Users who ordered this item -->
+        <div
+          v-if="item.usersWhoOrdered && item.usersWhoOrdered.length > 0"
+          class="mt-4"
+        >
+          <!-- <h6 class="text-h6 mb-3 text-medium-emphasis">
+            <v-icon size="small" class="mr-2">mdi-account-group</v-icon>
+            Orders
+          </h6> -->
+
+          <div class="d-flex flex-wrap ga-2">
+            <template
+              v-for="(user, index) in item.usersWhoOrdered"
+              :key="user.user_id"
+            >
+              <span class="text-subtitle-2 font-italic font-weight-thin">
+                {{ user.user_display_name }}
+              </span>
+              <span
+                v-if="index < item.usersWhoOrdered.length - 1"
+                class="text-subtitle-2 font-weight-thin"
+              >
+                ·
+              </span>
+            </template>
           </div>
         </div>
       </div>
@@ -56,6 +85,16 @@ export default {
     },
   },
 
+  computed: {
+    totalOrderedQuantity() {
+      if (!this.item.usersWhoOrdered) return 0
+      return this.item.usersWhoOrdered.reduce(
+        (total, user) => total + user.quantity,
+        0
+      )
+    },
+  },
+
   methods: {
     formatDate(timestamp) {
       if (!timestamp) return 'Unknown'
@@ -83,6 +122,10 @@ export default {
           day: 'numeric',
         })
       }
+    },
+
+    isCurrentUser(userId) {
+      return this.currentUser?.uid === userId
     },
   },
 }

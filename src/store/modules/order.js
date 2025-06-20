@@ -19,7 +19,7 @@ user_id: string (reference to user document)
 */
 
 // Helper function to fetch user data
-const fetchUserData = async userId => {
+const fetchUserData = async (userId, orderData = {}) => {
   try {
     const userDocRef = doc(usersCollection, userId)
     const userDoc = await getDoc(userDocRef)
@@ -30,16 +30,25 @@ const fetchUserData = async userId => {
       console.warn(`User not found: ${userId}`)
       return {
         id: userId,
-        displayName: 'Unknown User',
-        email: 'unknown@example.com',
+        displayName: orderData.user_display_name || 'Unknown User',
+        email: orderData.user_email || 'unknown@example.com',
       }
     }
   } catch (error) {
+    // Handle permission errors gracefully
+    if (error.code === 'permission-denied') {
+      console.warn(`Permission denied for user ${userId}, using order data`)
+      return {
+        id: userId,
+        displayName: orderData.user_display_name || 'Unknown User',
+        email: orderData.user_email || 'unknown@example.com',
+      }
+    }
     console.error(`Error fetching user ${userId}:`, error)
     return {
       id: userId,
-      displayName: 'Unknown User',
-      email: 'unknown@example.com',
+      displayName: orderData.user_display_name || 'Unknown User',
+      email: orderData.user_email || 'unknown@example.com',
     }
   }
 }
@@ -48,19 +57,25 @@ const processOrderSnapshots = async snapshot => {
   const orders = []
   const rawOrders = [] // Keep track of individual order documents
   const userCache = new Map() // Cache to avoid duplicate user fetches
+  const orderDataByUser = new Map() // Store order data by user ID for fallback
 
-  // First pass: collect all unique user IDs
+  // First pass: collect all unique user IDs and their order data
   const userIds = new Set()
   snapshot.forEach(doc => {
     const orderData = doc.data()
     if (orderData.user_id) {
       userIds.add(orderData.user_id)
+      // Store order data for fallback user info
+      if (!orderDataByUser.has(orderData.user_id)) {
+        orderDataByUser.set(orderData.user_id, orderData)
+      }
     }
   })
 
-  // Fetch all user data in parallel
+  // Fetch all user data in parallel with fallback to order data
   const userFetchPromises = Array.from(userIds).map(async userId => {
-    const userData = await fetchUserData(userId)
+    const orderData = orderDataByUser.get(userId) || {}
+    const userData = await fetchUserData(userId, orderData)
     userCache.set(userId, userData)
     return userData
   })
@@ -195,6 +210,8 @@ const actions = {
         quantity: payload.quantity || 1,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
+        // Include user_email if provided for better fallback data
+        user_email: payload.user_email || 'unknown@example.com',
       }
 
       const docRef = await ordersApi.addOrder(orderData)

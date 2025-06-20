@@ -49,6 +49,10 @@ export default {
       type: String,
       required: true,
     },
+    userEmail: {
+      type: String,
+      default: 'unknown@example.com',
+    },
     quantity: {
       type: Number,
       required: true,
@@ -134,6 +138,7 @@ export default {
             menu_id: this.menuId,
             user_id: this.userId,
             user_display_name: this.userDisplayName,
+            user_email: this.userEmail,
             quantity: 1,
           })
         }

@@ -32,25 +32,40 @@ const getters = {
     return state.items
   },
 
-  /**
-   * Returns items with user's cart quantities
-   * Maps menu items to include order quantities for the current user
-   */
   UserMenuItems(state, getters, rootState) {
     // Early return if no user is logged in
     const currentUser = rootState.Users.user
+    const rawOrders = rootState.Orders.rawOrders || []
+
     if (!currentUser?.uid) {
-      return state.items.map(item => ({
-        ...item,
-        quantity: 0,
-        order_id: null,
-        user_id: null,
-        inCart: false,
-      }))
+      // For logged out users, still show items with users who ordered them
+      return state.items.map(item => {
+        // Get all users who ordered this item with quantity > 0
+        const usersWhoOrdered = rawOrders
+          .filter(order => order.item_id === item.id && order.quantity > 0)
+          .map(order => ({
+            user_id: order.user_id,
+            user_display_name:
+              order.user?.displayName ||
+              order.user_display_name ||
+              'Unknown User',
+            user_email: order.user?.email || 'unknown@example.com',
+            quantity: order.quantity,
+            order_id: order.id,
+          }))
+
+        return {
+          ...item,
+          quantity: 0,
+          order_id: null,
+          user_id: null,
+          inCart: false,
+          usersWhoOrdered,
+        }
+      })
     }
 
     const userId = currentUser.uid
-    const rawOrders = rootState.Orders.rawOrders || []
 
     // Create a quantity lookup map for O(1) access using rawOrders
     const quantityMap = new Map()
@@ -63,10 +78,24 @@ const getters = {
       }
     })
 
-    // Map items with cart information
+    // Map items with cart information and users who ordered
     return state.items.map(item => {
       const quantity = quantityMap.get(item.id) || 0
       const order_id = orderIdMap.get(item.id) || null
+
+      // Get all users who ordered this item with quantity > 0
+      const usersWhoOrdered = rawOrders
+        .filter(order => order.item_id === item.id && order.quantity > 0)
+        .map(order => ({
+          user_id: order.user_id,
+          user_display_name:
+            order.user?.displayName ||
+            order.user_display_name ||
+            'Unknown User',
+          user_email: order.user?.email || 'unknown@example.com',
+          quantity: order.quantity,
+          order_id: order.id,
+        }))
 
       return {
         ...item,
@@ -74,6 +103,7 @@ const getters = {
         order_id,
         user_id: userId,
         inCart: quantity > 0,
+        usersWhoOrdered,
       }
     })
   },
