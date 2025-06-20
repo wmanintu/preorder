@@ -14,8 +14,10 @@ service cloud.firestore {
       allow read, write: if request.auth.uid != null;
     }
     match /users/{userId} {
-      // Users can only read/write their own user document
-      allow read, write: if request.auth.uid == userId;
+      // Users can read all user documents for order display purposes
+      // but can only write to their own user document
+      allow read: if request.auth.uid != null;
+      allow write: if request.auth.uid == userId;
     }
   }
 }
