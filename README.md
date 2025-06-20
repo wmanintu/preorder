@@ -1,6 +1,11 @@
-# Preorder App (Vue 3 + Vite)
+# PreOrder App
 
-A real-time preorder application built with Vue 3, Vite, Element Plus, and Firebase.
+[![Deploy to Firebase](https://github.com/wutmanintu/preorder/actions/workflows/deploy.yml/badge.svg)](https://github.com/wutmanintu/preorder/actions/workflows/deploy.yml)
+[![Live App](https://img.shields.io/badge/Live%20App-preorder--8a6e9.web.app-blue)](https://preorder-8a6e9.web.app)
+
+**A real-time collaborative ordering platform built with Vue.js, Vuetify, and Firebase**
+
+*Developed by Wut Manintu*
 
 ## Tech Stack
 

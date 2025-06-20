@@ -4,8 +4,13 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
+    "site": "preorder-8a6e9",
     "public": "dist",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
     "rewrites": [
       {
         "source": "**",

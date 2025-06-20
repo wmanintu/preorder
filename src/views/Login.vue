@@ -5,19 +5,7 @@
         <div class="text-center pa-8">
           <!-- Title -->
           <div
-            class="text-h1 font-weight-bold text-primary mb-2 d-sm-none"
-            style="line-height: 0.9"
-          >
-            Pre<br />Order
-          </div>
-          <div
-            class="text-h2 font-weight-bold text-primary mb-2 d-none d-sm-block d-md-none"
-            style="line-height: 0.9"
-          >
-            Pre<br />Order
-          </div>
-          <div
-            class="display-1 font-weight-bold text-primary mb-2 d-none d-md-block"
+            class="text-h4 font-weight-bold text-primary mb-2"
             style="line-height: 0.9"
           >
             Pre<br />Order
@@ -29,27 +17,66 @@
           </div>
 
           <!-- Login Section -->
-          <div>
-            <v-btn
-              color="#1877f2"
-              @click="handleSignInFacebook"
-              :loading="userLoading"
+          <v-form
+            ref="loginForm"
+            v-model="formValid"
+            @submit.prevent="handleSignIn"
+          >
+            <v-text-field
+              v-model="email"
+              label="Email"
+              type="email"
+              variant="outlined"
+              density="comfortable"
+              :rules="emailRules"
               :disabled="userLoading"
+              required
+              prepend-inner-icon="mdi-email"
+              class="mb-4"
+            />
+
+            <v-text-field
+              v-model="password"
+              label="Password"
+              :type="showPassword ? 'text' : 'password'"
+              variant="outlined"
+              density="comfortable"
+              :rules="passwordRules"
+              :disabled="userLoading"
+              required
+              prepend-inner-icon="mdi-lock"
+              :append-inner-icon="showPassword ? 'mdi-eye' : 'mdi-eye-off'"
+              @click:append-inner="showPassword = !showPassword"
+              class="mb-4"
+            />
+
+            <v-btn
+              type="submit"
+              color="primary"
+              :loading="userLoading"
+              :disabled="!formValid || userLoading"
               size="x-large"
               block
-              class="text-white font-weight-medium"
-              prepend-icon="mdi-facebook"
+              class="font-weight-medium mb-4"
               height="56"
             >
-              {{ userLoading ? 'Signing in...' : 'Sign in with Facebook' }}
+              {{ userLoading ? 'Signing in...' : 'Sign In' }}
             </v-btn>
+          </v-form>
 
-            <div
-              v-if="!userLoading"
-              class="text-body-2 text-medium-emphasis text-center mt-4"
-            >
-              Sign in to create and manage preorders
-            </div>
+          <div class="text-center">
+            <span class="text-body-2 text-medium-emphasis">
+              Don't have an account?
+              <a
+                href="#"
+                @click.prevent="$router.push({ name: 'register' })"
+                class="text-primary text-decoration-none ml-1"
+                :class="{ 'text-medium-emphasis': userLoading }"
+                :style="{ pointerEvents: userLoading ? 'none' : 'auto' }"
+              >
+                Sign up here
+              </a>
+            </span>
           </div>
         </div>
       </v-col>
@@ -60,12 +87,7 @@
 <script>
 import { mapGetters, mapActions } from 'vuex'
 import { auth } from '../config/firebase'
-import {
-  FacebookAuthProvider,
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
-} from 'firebase/auth'
+import { signInWithEmailAndPassword } from 'firebase/auth'
 import userApi from '../api/user.js'
 import { useToast } from 'vue-toastification'
 
@@ -74,6 +96,24 @@ export default {
     // Create a toast instance
     const toast = useToast()
     return { toast }
+  },
+  data() {
+    return {
+      formValid: false,
+      email: '',
+      password: '',
+      showPassword: false,
+
+      // Validation rules
+      emailRules: [
+        v => !!v || 'Email is required',
+        v => /.+@.+\..+/.test(v) || 'Email must be valid',
+      ],
+      passwordRules: [
+        v => !!v || 'Password is required',
+        v => (v && v.length >= 6) || 'Password must be at least 6 characters',
+      ],
+    }
   },
   computed: {
     ...mapGetters({
@@ -85,33 +125,6 @@ export default {
     if (auth.currentUser) {
       console.log('User already authenticated, redirecting to menu-list')
       this.$router.replace({ name: 'menu-list' })
-      return
-    }
-
-    // Only check for redirect result, don't set up another auth listener
-    try {
-      const redirectResult = await getRedirectResult(auth)
-      if (redirectResult && redirectResult.user) {
-        console.log('Redirect login successful:', redirectResult.user)
-
-        // Handle user registration/login tracking
-        try {
-          await this.handleUserRegistration(redirectResult.user)
-        } catch (registrationError) {
-          console.error(
-            'User registration failed after redirect:',
-            registrationError
-          )
-          // Continue with login even if registration tracking fails
-        }
-
-        this.toast.success('Login successful!')
-        // Manually redirect to menu-list
-        this.$router.replace({ name: 'menu-list' })
-      }
-    } catch (error) {
-      console.error('Redirect result error:', error)
-      this.handleAuthError(error)
     }
   },
   methods: {
@@ -119,130 +132,119 @@ export default {
       setUserLoading: 'Users/setLoading',
     }),
 
-    async handleSignInFacebook() {
-      if (this.userLoading) return // Prevent double clicks
+    async handleSignIn() {
+      if (!this.formValid || this.userLoading) return
+
+      console.log('=== AUTHENTICATION DEBUG INFO ===')
+      console.log('Starting sign in process...')
+      console.log('Email:', this.email)
+      console.log('Email trimmed:', this.email.trim())
+      console.log('Email toLowerCase:', this.email.toLowerCase())
+      console.log('Password length:', this.password.length)
+      console.log('Form valid:', this.formValid)
+
+      // Check Firebase auth instance
+      console.log('Firebase auth instance:', auth)
+      console.log('Firebase auth app:', auth.app)
+      console.log('Firebase auth app name:', auth.app.name)
+      console.log('=================================')
 
       this.setUserLoading(true)
 
       try {
-        const provider = new FacebookAuthProvider()
-        provider.addScope('email')
-        provider.addScope('public_profile')
+        // Try with trimmed and lowercase email to prevent issues
+        const cleanEmail = this.email.trim().toLowerCase()
 
-        provider.setCustomParameters({
-          display: 'popup',
-        })
+        const result = await signInWithEmailAndPassword(
+          auth,
+          cleanEmail,
+          this.password
+        )
 
-        if (this.isMobile()) {
-          // Use redirect for mobile devices
-          await signInWithRedirect(auth, provider)
-          // Don't set loading to false here - page will redirect
-        } else {
-          // Use popup for desktop
-          const result = await signInWithPopup(auth, provider)
-          if (result && result.user) {
-            console.log('Facebook login result:', result.user)
+        if (result && result.user) {
+          console.log('✅ Email login successful:', result.user)
+          console.log('User UID:', result.user.uid)
+          console.log('User email:', result.user.email)
 
-            // Handle user registration/login tracking
-            try {
-              await this.handleUserRegistration(result.user)
-            } catch (registrationError) {
-              console.error('User registration failed:', registrationError)
-              // Continue with login even if registration tracking fails
-            }
-
-            this.toast.success('Login successful!')
-            // Manually redirect to menu-list after successful login
-            this.$router.replace({ name: 'menu-list' })
-          } else {
-            console.error('Facebook login failed: No user data received')
-            this.toast.error('Login failed. Please try again.')
+          // Handle user login tracking
+          try {
+            await this.handleUserLogin(result.user)
+          } catch (loginError) {
+            console.error('User login tracking failed:', loginError)
+            // Continue with login even if tracking fails
           }
+
+          // Wait for auth state to be set by the listener, then redirect
+          console.log('Waiting for auth state to be set...')
+          setTimeout(() => {
+            console.log('Redirecting to menu-list...')
+            this.$router.replace({ name: 'menu-list' })
+          }, 500)
         }
       } catch (error) {
         this.handleAuthError(error)
       } finally {
-        // Only reset loading if we're still on the login page
-        if (this.$route.name === 'login') {
-          this.setUserLoading(false)
-        }
+        this.setUserLoading(false)
       }
     },
 
     handleAuthError(error) {
       this.setUserLoading(false)
       console.error('Auth error:', error)
+      console.error('Error code:', error.code)
+      console.error('Error message:', error.message)
 
       let errorMessage = 'Login failed. Please try again.'
 
       switch (error.code) {
-        case 'auth/popup-blocked':
-          errorMessage = 'Popup was blocked. Please allow popups and try again.'
+        case 'auth/user-not-found':
+        case 'auth/invalid-credential':
+        case 'auth/invalid-login-credentials':
+          errorMessage =
+            'Invalid email or password. Please check your credentials and try again.'
           break
-        case 'auth/popup-closed-by-user':
-          errorMessage = 'Login cancelled by user.'
+        case 'auth/wrong-password':
+          errorMessage = 'Incorrect password. Please try again.'
           break
-        case 'auth/account-exists-with-different-credential':
-          errorMessage = 'An account already exists with this email address.'
+        case 'auth/invalid-email':
+          errorMessage = 'Invalid email address format.'
+          break
+        case 'auth/user-disabled':
+          errorMessage = 'This account has been disabled.'
+          break
+        case 'auth/too-many-requests':
+          errorMessage = 'Too many failed attempts. Please try again later.'
           break
         case 'auth/network-request-failed':
           errorMessage = 'Network error. Please check your connection.'
           break
-        case 'auth/invalid-api-key':
-          errorMessage = 'Invalid API key. Please check your configuration.'
+        case 'auth/weak-password':
+          errorMessage = 'Password is too weak.'
+          break
+        case 'auth/email-already-in-use':
+          errorMessage = 'An account with this email already exists.'
           break
         default:
-          errorMessage = error.message || errorMessage
+          // For debugging purposes, show the actual error
+          errorMessage =
+            error.message || `Authentication failed (${error.code})`
+          console.warn('Unhandled auth error code:', error.code)
       }
 
       this.toast.error(errorMessage)
     },
 
-    isMobile() {
-      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-        navigator.userAgent
-      )
-    },
-
-    async handleUserRegistration(user) {
+    async handleUserLogin(user) {
       try {
-        // Check if user exists in Firestore
-        const userDoc = await userApi.getUser(user.uid)
-
-        if (!userDoc.exists()) {
-          // First time login - create user document
-          console.log('First time login - creating user document')
-          const userData = {
-            created_at: new Date().toISOString(),
-            display_name: user.displayName || 'Facebook User',
-            facebook_id: user.uid,
-            last_login: new Date().toISOString(),
-            photo_url: null, // Will be set when user uploads photo
-            updated_date: new Date().toISOString(),
-          }
-
-          const createResult = await userApi.createUser(user.uid, userData)
-          if (createResult && createResult.success) {
-            console.log('User document created successfully')
-            this.toast.success('Welcome! Your account has been created.')
-          } else {
-            console.warn('User creation result was unexpected:', createResult)
-          }
+        // Update last login time
+        const updateResult = await userApi.updateLastLogin(user.uid)
+        if (updateResult && updateResult.success) {
+          console.log('Last login updated successfully')
         } else {
-          // Existing user - update last login
-          console.log('Existing user - updating last login')
-          const updateResult = await userApi.updateLastLogin(user.uid)
-          if (updateResult && updateResult.success) {
-            console.log('Last login updated successfully')
-          } else {
-            console.warn(
-              'Last login update result was unexpected:',
-              updateResult
-            )
-          }
+          console.warn('Last login update result was unexpected:', updateResult)
         }
       } catch (error) {
-        console.error('Error handling user registration:', error)
+        console.error('Error updating user login:', error)
         // Don't throw error to prevent login flow from breaking
       }
     },
