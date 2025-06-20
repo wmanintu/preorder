@@ -1,5 +1,5 @@
 <template>
-  <v-app>
+  <v-app class="d-flex flex-column" style="min-height: 100vh">
     <v-overlay
       v-if="userLoading"
       :model-value="userLoading"
@@ -15,13 +15,15 @@
 
     <!-- Main app content -->
     <template v-if="!userLoading">
-      <Navigation v-if="!isLoginPage" />
+      <Navigation v-if="showNav" />
 
-      <v-main>
+      <v-main class="flex-grow-1">
         <v-container fluid>
           <router-view></router-view>
         </v-container>
       </v-main>
+
+      <Footer v-if="showFooter" />
     </template>
   </v-app>
 </template>
@@ -31,14 +33,23 @@ import { mapActions, mapState } from 'vuex'
 import { auth } from './config/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import Navigation from './components/Navigation/index.vue'
+import Footer from './components/Footer.vue'
 import userApi from './api/user.js'
 
 export default {
-  components: { Navigation },
+  components: { Navigation, Footer },
   computed: {
-    ...mapState('Users', ['user', 'userLoading']),
-    isLoginPage() {
-      return this.$route.name === 'login'
+    ...mapState('Users', ['user', 'loading']),
+    showNav() {
+      if (!this.$route) return false
+      return this.$route.name !== 'login' && this.$route.name !== 'register'
+    },
+    showFooter() {
+      // Show footer on all pages
+      return true
+    },
+    userLoading() {
+      return this.loading
     },
   },
   mounted() {
@@ -54,19 +65,46 @@ export default {
       this.setUserLoading(true)
 
       // Single auth state listener
-      const unsubscribe = onAuthStateChanged(auth, user => {
+      const unsubscribe = onAuthStateChanged(auth, async user => {
+        console.log(
+          '🔄 Auth state changed:',
+          user ? 'authenticated' : 'not authenticated'
+        )
+
         if (user) {
-          console.log('Auth state changed - user data:', user)
+          console.log('Auth state changed - user data:', {
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName,
+          })
+
+          // Fetch additional user data from Firestore if needed
+          let displayName = user.displayName
+          if (!displayName) {
+            try {
+              const userDoc = await userApi.getUser(user.uid)
+              if (userDoc.exists()) {
+                const userData = userDoc.data()
+                displayName =
+                  userData.displayName || userData.display_name || 'User'
+              }
+            } catch (error) {
+              console.warn('Could not fetch user data from Firestore:', error)
+              displayName = 'User'
+            }
+          }
 
           this.setUser({
-            uid: user.uid, // Use uid to match the error message expectation
-            id: user.uid, // Keep id for backward compatibility
-            displayName: user.displayName || 'Facebook User',
+            uid: user.uid,
+            id: user.uid,
+            displayName: displayName,
             email: user.email,
           })
         } else {
+          console.log('User signed out')
           this.setUser(null)
         }
+
         this.setUserLoading(false)
       })
 

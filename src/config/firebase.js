@@ -9,14 +9,31 @@ const config = {
   projectId: import.meta.env.VITE_PROJECT_ID,
   storageBucket: import.meta.env.VITE_STORAGE_BUCKET,
   messagingSenderId: import.meta.env.VITE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_APP_ID, // Add this for Facebook Auth
 }
+
+// Only add appId if it's provided
+if (import.meta.env.VITE_APP_ID) {
+  config.appId = import.meta.env.VITE_APP_ID
+}
+
+// Debug logging
+console.log('Firebase config loaded:', {
+  apiKey: config.apiKey ? '***set***' : 'MISSING',
+  authDomain: config.authDomain,
+  projectId: config.projectId,
+  appId: config.appId || 'not provided (optional for email/password auth)',
+})
 
 // Validate required config
 if (!config.apiKey || !config.authDomain || !config.projectId) {
   console.error(
     'Firebase configuration is incomplete. Please check your environment variables.'
   )
+  console.error('Missing:', {
+    apiKey: !config.apiKey,
+    authDomain: !config.authDomain,
+    projectId: !config.projectId,
+  })
 }
 
 const app = initializeApp(config)

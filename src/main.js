@@ -26,6 +26,12 @@ app.use(Toast, {
   transition: 'Vue-Toastification__bounce',
   maxToasts: 20,
   newestOnTop: true,
+  position: 'bottom-left',
+  timeout: 4000,
+  closeOnClick: true,
+  pauseOnFocusLoss: true,
+  pauseOnHover: true,
+  draggable: true,
 })
 app.use(router)
 app.use(store)

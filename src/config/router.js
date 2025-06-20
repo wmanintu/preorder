@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { auth } from './firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import Login from '../views/Login.vue'
+import Register from '../views/Register.vue'
 import MenuList from '../views/MenuList.vue'
 import CreateMenuForm from '../views/CreateMenuForm.vue'
 import UpdateMenuForm from '../views/UpdateMenuForm.vue'
@@ -13,6 +14,12 @@ const routes = [
     path: '/',
     name: 'login',
     component: Login,
+    meta: { requiresGuest: true }, // Only allow if not authenticated
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: Register,
     meta: { requiresGuest: true }, // Only allow if not authenticated
   },
   {
