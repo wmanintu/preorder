@@ -39,7 +39,6 @@ if (
 }
 
 // firebase collections
-const consumersCollection = collection(db, 'consumers')
 const itemsCollection = collection(db, 'items')
 const menusCollection = collection(db, 'menus')
 const ordersCollection = collection(db, 'orders')
@@ -49,7 +48,6 @@ const logsCollection = collection(db, 'logs')
 export {
   db,
   auth,
-  consumersCollection,
   itemsCollection,
   menusCollection,
   ordersCollection,

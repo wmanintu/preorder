@@ -5,7 +5,7 @@ import Login from '../views/Login.vue'
 import MenuList from '../views/MenuList.vue'
 import CreateMenuForm from '../views/CreateMenuForm.vue'
 import UpdateMenuForm from '../views/UpdateMenuForm.vue'
-import MenuDetail from '../views/MenuDetail.vue'
+import MenuDetail from '../views/MenuDetail/index.vue'
 import NotFound from '../views/NotFound.vue'
 
 const routes = [

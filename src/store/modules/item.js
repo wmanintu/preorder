@@ -1,11 +1,16 @@
 /* eslint-disable no-unused-vars */
+
+/* 
+NOTE: Item collection
+created_by: reference to user document
+created_date: timestamp
+menu_id: reference to menu document
+name: string
+updated_date: timestamp (optional)
+*/
+import item from '../../api/item.js'
 import itemApi from '../../api/item.js'
-import {
-  db,
-  auth,
-  itemsCollection,
-  consumersCollection,
-} from '../../config/firebase'
+import { db, auth, itemsCollection } from '../../config/firebase'
 import {
   query,
   where,
@@ -19,7 +24,6 @@ import {
 const state = {
   items: [],
   unsubItems: null,
-  unsubConsumers: null,
 }
 
 // getters
@@ -27,15 +31,51 @@ const getters = {
   getItems(state) {
     return state.items
   },
-  getItemAmount(state) {
-    let itemAmount = state.items.map(item => {
-      let total = item.consumers.reduce((total, currentValue) => {
-        return total + currentValue.amount
-      }, 0)
-      let consumers = item.consumers.map(consumer => consumer.user_display_name)
-      return { total: total, consumers: consumers, name: item.item_name }
+
+  /**
+   * Returns items with user's cart quantities
+   * Maps menu items to include order quantities for the current user
+   */
+  UserMenuItems(state, getters, rootState) {
+    // Early return if no user is logged in
+    const currentUser = rootState.Users.user
+    if (!currentUser?.uid) {
+      return state.items.map(item => ({
+        ...item,
+        quantity: 0,
+        order_id: null,
+        user_id: null,
+        inCart: false,
+      }))
+    }
+
+    const userId = currentUser.uid
+    const rawOrders = rootState.Orders.rawOrders || []
+
+    // Create a quantity lookup map for O(1) access using rawOrders
+    const quantityMap = new Map()
+    const orderIdMap = new Map()
+
+    rawOrders.forEach(order => {
+      if (order.user_id === userId) {
+        quantityMap.set(order.item_id, order.quantity || 0)
+        orderIdMap.set(order.item_id, order.id)
+      }
     })
-    return itemAmount
+
+    // Map items with cart information
+    return state.items.map(item => {
+      const quantity = quantityMap.get(item.id) || 0
+      const order_id = orderIdMap.get(item.id) || null
+
+      return {
+        ...item,
+        quantity,
+        order_id,
+        user_id: userId,
+        inCart: quantity > 0,
+      }
+    })
   },
 }
 
@@ -46,99 +86,107 @@ const findMatchingItemId = (doc, items) => {
 
 // actions
 const actions = {
-  setItemsListener({ commit }, menuId) {
-    const itemsQuery = query(
-      itemsCollection,
-      where('menu_id', '==', menuId),
-      orderBy('item_name', 'asc')
-    )
-    let unsubItems = onSnapshot(
-      itemsQuery,
-      async snapshot => {
-        let items = []
-
-        snapshot.forEach(doc => {
-          let item = Object.assign({ id: doc.id }, doc.data())
-          items.push(item)
-        })
-
-        const consumersQuery = query(
-          consumersCollection,
-          where('menu_id', '==', menuId)
-        )
-        let unsubConsumers = onSnapshot(
-          consumersQuery,
-          async consumerSnapshot => {
-            let consumers = []
-            consumerSnapshot.forEach(doc => {
-              let consumer = Object.assign({ consumerId: doc.id }, doc.data())
-              consumers.push(consumer)
-            })
-
-            // Update items with consumer data
-            items.forEach(item => {
-              // Get all consumers for this item
-              let itemConsumers = consumers.filter(
-                consumer => consumer.item_id === item.id
-              )
-              item.consumers = itemConsumers
-
-              // Set the current user's amount for this item
-              const currentUserConsumer = itemConsumers.find(
-                consumer => consumer.user_id === auth.currentUser?.uid
-              )
-              item.amount = currentUserConsumer ? currentUserConsumer.amount : 0
-            })
-
-            // Handle document changes for cleanup
-            consumerSnapshot.docChanges().forEach(async change => {
-              if (
-                change.type === 'modified' &&
-                change.doc.data().amount === 0
-              ) {
-                // Delete consumer documents with 0 amount
-                try {
-                  await deleteDoc(doc(db, 'consumers', change.doc.id))
-                  console.log(
-                    'Zero-amount consumer document deleted:',
-                    change.doc.id
-                  )
-                } catch (error) {
-                  console.error('Error removing zero-amount consumer:', error)
-                }
-              }
-            })
-
-            commit('setItems', items)
-          },
-          error => {
-            console.log(error)
-          }
-        )
-        commit('setUnsubConsumers', unsubConsumers)
-      },
-      error => {
-        console.log(error)
+  setItemsListener({ commit, state }, menuId) {
+    // Clean up existing listener if it exists
+    if (state.unsubItems) {
+      try {
+        state.unsubItems()
+        commit('setUnsubItems', null)
+      } catch (error) {
+        console.warn('Error cleaning up existing items listener:', error)
       }
-    )
-    commit('setUnsubItems', unsubItems)
+    }
+
+    // Validate menuId
+    if (!menuId) {
+      console.error('Menu ID is required for setItemsListener')
+      return
+    }
+
+    // Set loading state if you have one
+    // commit('setItemsLoading', true)
+
+    try {
+      const itemsQuery = query(
+        itemsCollection,
+        where('menu_id', '==', menuId),
+        orderBy('name', 'asc') // Using 'name' as per current schema
+      )
+
+      const unsubItems = onSnapshot(
+        itemsQuery,
+        snapshot => {
+          const items = []
+
+          snapshot.forEach(doc => {
+            if (doc.exists()) {
+              const itemData = doc.data()
+              const item = {
+                id: doc.id,
+                ...itemData,
+                // Initialize default values for consistency
+                consumers: itemData.consumers || [],
+                amount: itemData.amount || 0,
+              }
+              items.push(item)
+            }
+          })
+
+          console.log(`Loaded ${items.length} items for menu ${menuId}`)
+          commit('setItems', items)
+          // commit('setItemsLoading', false)
+        },
+        error => {
+          console.error('Error loading items:', error)
+          // commit('setItemsLoading', false)
+          // You might want to commit an error state here
+          // commit('setItemsError', error.message)
+        }
+      )
+
+      commit('setUnsubItems', unsubItems)
+    } catch (error) {
+      console.error('Error setting up items listener:', error)
+      // commit('setItemsLoading', false)
+      // commit('setItemsError', error.message)
+    }
   },
+
   unsubItemsListener({ state, commit }) {
-    state.unsubItems()
+    if (state.unsubItems) {
+      try {
+        state.unsubItems()
+        commit('setUnsubItems', null)
+        console.log('Items listener unsubscribed successfully')
+      } catch (error) {
+        console.error('Error unsubscribing from items listener:', error)
+      }
+    }
     commit('clearItemsState')
-  },
-  unsubConsumersListener({ state }) {
-    state.unsubConsumers()
   },
   async createItem({ commit }, data) {
     try {
-      data.timestamp = Date.now()
-      let payload = {}
-      payload = Object.assign(payload, data)
-      let docRef = await itemApi.createItem(payload)
+      // Validate required fields
+      if (!data.menu_id) {
+        throw new Error('menu_id is required')
+      }
+      if (!data.item_name && !data.name) {
+        throw new Error('item_name or name is required')
+      }
+
+      // Prepare item data with current timestamp
+      const itemData = {
+        ...data,
+        created_date: new Date(),
+        timestamp: Date.now(), // Keep for backward compatibility
+      }
+
+      const docRef = await itemApi.createItem(itemData)
+      console.log('Item created successfully:', docRef.id)
       return docRef
     } catch (error) {
-      return error
+      console.error('Error creating item:', error)
+      throw error // Re-throw to allow component to handle
     }
   },
 }
@@ -146,16 +194,41 @@ const actions = {
 // mutations
 const mutations = {
   setItems(state, items) {
-    state.items = items
+    // Ensure items is always an array
+    state.items = Array.isArray(items) ? items : []
   },
+
   clearItemsState(state) {
     state.items = []
+    // Clear any error states if you add them later
+    // state.itemsError = null
   },
-  setUnsubItems(state, data) {
-    state.unsubItems = data
+
+  setUnsubItems(state, unsubscriber) {
+    state.unsubItems = unsubscriber
   },
-  setUnsubConsumers(state, data) {
-    state.unsubConsumers = data
+
+  // Optional: Add individual item mutations for real-time updates
+  addItem(state, item) {
+    if (item && item.id) {
+      const existingIndex = state.items.findIndex(i => i.id === item.id)
+      if (existingIndex === -1) {
+        state.items.push(item)
+      }
+    }
+  },
+
+  updateItem(state, updatedItem) {
+    if (updatedItem && updatedItem.id) {
+      const index = state.items.findIndex(item => item.id === updatedItem.id)
+      if (index !== -1) {
+        state.items[index] = { ...state.items[index], ...updatedItem }
+      }
+    }
+  },
+
+  removeItem(state, itemId) {
+    state.items = state.items.filter(item => item.id !== itemId)
   },
 }
 

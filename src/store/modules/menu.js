@@ -2,12 +2,13 @@
 import menuApi from '../../api/menu.js'
 import logApi from '../../api/log.js'
 import { menusCollection, db } from '../../config/firebase'
-import { query, orderBy, onSnapshot, doc } from 'firebase/firestore'
+import { query, orderBy, onSnapshot, doc, where } from 'firebase/firestore'
 
 // initial state
 const state = {
   menus: [],
-  loading: false,
+  loading: false, // For menus list loading
+  menuLoading: false, // For single menu loading
   menu: {
     id: '',
     data: {
@@ -29,6 +30,9 @@ const getters = {
   },
   isLoading(state) {
     return state.loading
+  },
+  isMenuLoading(state) {
+    return state.menuLoading
   },
 }
 
@@ -94,41 +98,85 @@ const actions = {
   },
   setMenusListener({ commit }) {
     commit('setLoading', true)
+
+    // Create query to get only active menus
     // Use created_date for new schema, fallback to timestamp for legacy
-    const menusQuery = query(menusCollection, orderBy('created_date', 'desc'))
+    const menusQuery = query(
+      menusCollection,
+      where('active', '==', true),
+      orderBy('created_date', 'desc')
+    )
+
     let unsubMenuOne = onSnapshot(
       menusQuery,
       snapshot => {
         let menus = []
         snapshot.forEach(doc => {
-          menus.push({ id: doc.id, data: doc.data() })
+          const data = doc.data()
+          // Double-check active status (in case of data inconsistencies)
+          if (data.active === true) {
+            menus.push({ id: doc.id, data })
+          }
         })
         commit('setMenus', menus)
         commit('setLoading', false)
       },
       error => {
-        console.log(
-          'Error with created_date ordering, trying timestamp:',
-          error
-        )
-        // Fallback to timestamp ordering for backward compatibility
+        console.log('Error with active menus query using created_date:', error)
+
+        // Fallback: Try with timestamp ordering for backward compatibility
         const fallbackQuery = query(
           menusCollection,
+          where('active', '==', true),
           orderBy('timestamp', 'desc')
         )
+
         let fallbackUnsub = onSnapshot(
           fallbackQuery,
           snapshot => {
             let menus = []
             snapshot.forEach(doc => {
-              menus.push({ id: doc.id, data: doc.data() })
+              const data = doc.data()
+              // Double-check active status
+              if (data.active === true) {
+                menus.push({ id: doc.id, data })
+              }
             })
             commit('setMenus', menus)
             commit('setLoading', false)
           },
           fallbackError => {
-            console.error('Error loading menus:', fallbackError)
-            commit('setLoading', false)
+            console.error(
+              'Error loading active menus with fallback:',
+              fallbackError
+            )
+
+            // Final fallback: Get all menus and filter client-side
+            const allMenusQuery = query(
+              menusCollection,
+              orderBy('created_date', 'desc')
+            )
+            let finalUnsub = onSnapshot(
+              allMenusQuery,
+              snapshot => {
+                let menus = []
+                snapshot.forEach(doc => {
+                  const data = doc.data()
+                  // Filter for active menus client-side
+                  if (data.active === true) {
+                    menus.push({ id: doc.id, data })
+                  }
+                })
+                commit('setMenus', menus)
+                commit('setLoading', false)
+              },
+              finalError => {
+                console.error('Final fallback error loading menus:', finalError)
+                commit('setLoading', false)
+              }
+            )
+            commit('setUnsubMenuOne', finalUnsub)
+            return
           }
         )
         commit('setUnsubMenuOne', fallbackUnsub)
@@ -144,6 +192,9 @@ const actions = {
     state.unsubMenuTwo()
   },
   setMenuListener({ commit }, menuId) {
+    // Set menu loading state to true
+    commit('setMenuLoading', true)
+
     const menuDocRef = doc(db, 'menus', menuId)
     let unsubMenuTwo = onSnapshot(
       menuDocRef,
@@ -152,9 +203,25 @@ const actions = {
       },
       doc => {
         commit('setMenu', { id: doc.id, data: doc.data() })
+        commit('setMenuLoading', false) // Set loading state to false when data is received
+      },
+      error => {
+        console.error('Error loading menu:', error)
+        commit('setMenuLoading', false) // Set loading state to false on error
       }
     )
     commit('setUnsubMenuTwo', unsubMenuTwo)
+  },
+
+  // Clear menu state (to be called when component is unmounted)
+  clearMenu({ commit }) {
+    commit('setMenu', {
+      id: '',
+      data: {
+        name: '',
+        desc: '',
+      },
+    })
   },
   removeMenuListener({ commit }, menuId) {
     const menuDocRef = doc(db, 'menus', menuId)
@@ -214,6 +281,9 @@ const mutations = {
   },
   setLoading(state, loading) {
     state.loading = loading
+  },
+  setMenuLoading(state, loading) {
+    state.menuLoading = loading
   },
   addedMenu(state, newMenu) {
     state.menus.unshift(newMenu)
