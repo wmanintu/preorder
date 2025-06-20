@@ -24,14 +24,6 @@
           <h1 class="text-h3 font-weight-bold">
             {{ menu.data?.title || menu.data?.name || 'Untitled Menu' }}
           </h1>
-          <v-chip
-            v-if="menu.data?.active !== undefined"
-            :color="menu.data.active ? 'success' : 'error'"
-            size="small"
-            variant="flat"
-          >
-            {{ menu.data.active ? 'Active' : 'Inactive' }}
-          </v-chip>
         </div>
 
         <p
@@ -88,7 +80,7 @@
           />
 
           <!-- Action Buttons -->
-          <div class="d-flex gap-2">
+          <div class="d-flex ga-4">
             <v-btn
               type="submit"
               color="primary"
@@ -100,6 +92,7 @@
               Save Changes
             </v-btn>
             <v-btn
+              color="grey"
               variant="outlined"
               :disabled="saving"
               prepend-icon="mdi-close"

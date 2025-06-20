@@ -44,43 +44,13 @@
       />
 
       <!-- Items display -->
-      <v-row v-for="(item, index) in UserMenuItems" :key="item.id" class="mb-4">
-        <v-col cols="12">
-          <div class="pa-4">
-            <div class="d-flex justify-between align-center">
-              <div class="flex-grow-1">
-                <h4 class="text-h4 mb-2">{{ item.name }}</h4>
-                <p
-                  v-if="item.price"
-                  class="text-body-2 text-medium-emphasis mb-2"
-                >
-                  Price: ${{ item.price }}
-                </p>
-                <p class="text-body-2 text-medium-emphasis">
-                  Created: {{ formatDate(item.created_date) }}
-                </p>
-              </div>
-
-              <!-- Quantity controls -->
-              <QuantityControls
-                v-if="currentUser"
-                :item-id="item.id"
-                :menu-id="menuId"
-                :user-id="currentUser.uid"
-                :user-display-name="
-                  currentUser.displayName || currentUser.email
-                "
-                :quantity="item.quantity"
-              />
-
-              <!-- Show login message if no user -->
-              <div v-else class="text-body-2 text-medium-emphasis">
-                Login to order
-              </div>
-            </div>
-          </div>
-        </v-col>
-      </v-row>
+      <Item
+        v-for="(item, index) in UserMenuItems"
+        :key="item.id"
+        :item="item"
+        :menu-id="menuId"
+        :current-user="currentUser"
+      />
     </div>
   </div>
 </template>
@@ -89,6 +59,7 @@
 import { mapState, mapActions, mapGetters } from 'vuex'
 import QuantityControls from '@/components/QuantityControls.vue'
 import InputAddItem from './InputAddItem.vue'
+import Item from './Item.vue'
 
 export default {
   name: 'MenuContent',
@@ -96,6 +67,7 @@ export default {
   components: {
     QuantityControls,
     InputAddItem,
+    Item,
   },
 
   computed: {
@@ -138,34 +110,6 @@ export default {
       getOrders: 'Orders/getOrders',
       unsubOrdersListener: 'Orders/unsubOrdersListener',
     }),
-
-    formatDate(timestamp) {
-      if (!timestamp) return 'Unknown'
-
-      if (timestamp.seconds) {
-        // Firestore timestamp
-        const date = new Date(timestamp.seconds * 1000)
-        return date.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        })
-      } else if (timestamp instanceof Date) {
-        return timestamp.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        })
-      } else {
-        // ISO string or other format
-        const date = new Date(timestamp)
-        return date.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        })
-      }
-    },
 
     getItemName(itemId) {
       const item = this.items.find(item => item.id === itemId)
