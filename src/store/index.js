@@ -1,16 +1,16 @@
-import Vue from 'vue'
-import Vuex from 'vuex'
+import { createStore } from 'vuex'
 import MenuModule from './modules/menu'
 import ItemModule from './modules/item'
-import ConsumerModule from './modules/consumers'
+import OrderModule from './modules/order'
 import UserModule from './modules/user'
 
-Vue.use(Vuex)
-export default new Vuex.Store({
+const store = createStore({
   modules: {
     Menus: MenuModule,
     Items: ItemModule,
-    Consumers: ConsumerModule,
-    Users: UserModule
-  }
+    Orders: OrderModule,
+    Users: UserModule,
+  },
 })
+
+export default store

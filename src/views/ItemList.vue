@@ -1,164 +1,138 @@
 <template>
-  <div>
-    <el-button icon="el-icon-arrow-left" @click="backMainMenu"></el-button>
-    <Menu :menu="menu"/>
-    <el-input :disabled="isDisable" placeholder="Add item here" v-model="inputItem" @keyup.enter.native="handleAddInput" clearable>
-      <el-button :disabled="isDisable" slot="append" icon="el-icon-plus" @click.stop="handleAddInput"></el-button>
-    </el-input>
-    <el-tabs v-model="activeName">
-      <el-tab-pane label="Main" name="first">
-        <div v-for="(item, index) in items" :key="index">
-          <el-col>
-            <el-col :span="12">
-              <Item :item="item"/>
-              <div class="consumer-name" v-for="(consumer, cindex) in item.consumers" :key="cindex">
-                {{consumer.user_display_name}}<span v-if="cindex !== item.consumers.length - 1">,</span>
-              </div>
-            </el-col>
-            <el-col :span="12">
-              <AmountInput @handleAmountInput="handleAmountInput" :item="item" :index="index"/>
-            </el-col>
-          </el-col>
+  <v-container>
+    <!-- Breadcrumb Navigation -->
+    <v-row class="mb-4">
+      <v-col>
+        <v-breadcrumbs :items="breadcrumbs" class="pa-0">
+          <template v-slot:prepend>
+            <v-icon size="small">mdi-home</v-icon>
+          </template>
+          <template v-slot:item="{ item }">
+            <v-breadcrumbs-item
+              :to="item.to"
+              :disabled="item.disabled"
+              class="text-body-2"
+            >
+              {{ item.title }}
+            </v-breadcrumbs-item>
+          </template>
+        </v-breadcrumbs>
+      </v-col>
+    </v-row>
+
+    <!-- Page Header -->
+    <v-row class="mb-6">
+      <v-col>
+        <div class="d-flex justify-between align-center">
+          <div>
+            <h1 class="text-h4 font-weight-bold mb-2">Menu Items</h1>
+            <p class="text-body-1 text-medium-emphasis mb-0">
+              Items for {{ menuName }}
+            </p>
+          </div>
+          <v-btn
+            color="primary"
+            prepend-icon="mdi-plus"
+            variant="elevated"
+            size="large"
+          >
+            Add Item
+          </v-btn>
         </div>
-      </el-tab-pane>
-      <el-tab-pane label="Detail 1" name="second">
-        <ItemAmount v-for="(item, iIndex) in itemAmount" :key="iIndex" :item="item"/>
-      </el-tab-pane>
-      <el-tab-pane label="Detail 2" name="third">
-        <ConsumerAmount v-for="(consumer, cIndex) in consumers" :key="cIndex" :consumer="consumer"/>
-      </el-tab-pane>
-    </el-tabs>
-  </div>
+      </v-col>
+    </v-row>
+
+    <!-- Items List -->
+    <v-row>
+      <v-col cols="12">
+        <v-card elevation="1">
+          <v-card-text class="pa-0">
+            <v-list>
+              <v-list-item
+                v-for="(item, index) in items"
+                :key="index"
+                :title="item.name"
+                :subtitle="item.description"
+              >
+                <template v-slot:prepend>
+                  <v-avatar color="primary" class="mr-3">
+                    <v-icon>mdi-food</v-icon>
+                  </v-avatar>
+                </template>
+                <template v-slot:append>
+                  <div class="text-h6 font-weight-bold text-primary">
+                    ${{ item.price }}
+                  </div>
+                </template>
+              </v-list-item>
+            </v-list>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <!-- Empty State -->
+    <v-row v-if="items.length === 0">
+      <v-col cols="12" class="text-center py-12">
+        <v-icon size="64" color="grey-lighten-1" class="mb-4">
+          mdi-food-off
+        </v-icon>
+        <h3 class="text-h6 font-weight-medium mb-2 text-medium-emphasis">
+          No items yet
+        </h3>
+        <p class="text-body-2 text-medium-emphasis mb-4">
+          Add your first item to this menu
+        </p>
+        <v-btn color="primary" variant="elevated"> Add First Item </v-btn>
+      </v-col>
+    </v-row>
+  </v-container>
 </template>
 
 <script>
-import Menu from '../components/Menu'
-import Item from '../components/Item'
-import AmountInput from '../components/AmountInput'
-import ItemAmount from '../components/ItemAmount'
-import ConsumerAmount from '../components/ConsumerAmount'
-import { mapGetters, mapActions } from 'vuex'
-
 export default {
-  components: {
-    Menu,
-    Item,
-    AmountInput,
-    ItemAmount,
-    ConsumerAmount
-  },
-  props: [ 'menuId' ],
-  data () {
+  props: ['id'],
+  data() {
     return {
-      inputItem: '',
-      isDisable: false,
-      activeName: 'first'
+      menuName: 'Sample Menu', // This should be fetched based on menu ID
+      items: [
+        // Mock data - replace with actual data from store
+        {
+          name: 'Grilled Chicken',
+          description: 'Tender grilled chicken with herbs',
+          price: '15.99',
+        },
+        {
+          name: 'Caesar Salad',
+          description: 'Fresh romaine lettuce with caesar dressing',
+          price: '12.50',
+        },
+      ],
     }
   },
   computed: {
-    ...mapGetters({
-      menu: 'Menus/getMenu',
-      items: 'Items/getItems',
-      itemAmount: 'Items/getItemAmount',
-      consumers: 'Consumers/getConsumers'
-    })
-  },
-  created () {
-    this.setMenuListener(this.menuId)
-    this.setItemsListener(this.menuId)
-    this.getConsumers(this.menuId)
-  },
-  beforeDestroy () {
-    this.unsubMenuListener()
-    this.unsubItemsListener()
-    this.unsubConsumers()
-    this.unsubConsumersListener()
-    this.unsubConsumersItemListener()
-  },
-  methods: {
-    ...mapActions({
-      setMenuListener: 'Menus/setMenuListener',
-      unsubMenuListener: 'Menus/unsubMenuListener',
-      createItem: 'Items/createItem',
-      setItemsListener: 'Items/setItemsListener',
-      unsubItemsListener: 'Items/unsubItemsListener',
-      unsubConsumers: 'Items/unsubConsumersListener',
-      getConsumers: 'Consumers/getConsumers',
-      unsubConsumersListener: 'Consumers/unsubConsumersListener',
-      unsubConsumersItemListener: 'Consumers/unsubConsumersItemListener'
-    }),
-    backMainMenu () {
-      this.$router.push({ name: 'menu-list' })
+    breadcrumbs() {
+      return [
+        {
+          title: 'Menu List',
+          to: { name: 'menu-list' },
+          disabled: false,
+        },
+        {
+          title: this.menuName,
+          to: { name: 'menu-detail', params: { id: this.id } },
+          disabled: false,
+        },
+        {
+          title: 'Items',
+          disabled: true,
+        },
+      ]
     },
-    redirect (routeName) {
-      this.$router.push({ name: routeName })
-    },
-    handleAmountInput (data) {
-      switch (data.type) {
-        case 'add':
-          this.updateItemQuantity({
-            itemId: data.index,
-            itemIndex: data.id,
-            amount: 1
-          })
-          break
-        case 'subtract':
-          this.updateItemQuantity({
-            itemId: data.index,
-            itemIndex: data.id,
-            amount: 1
-          })
-          break
-        default:
-          this.updateItemQuantity({
-            itemId: data.index,
-            itemIndex: data.id,
-            amount: 1
-          })
-          break
-      }
-    },
-    async handleAddInput () {
-      this.isDisable = true
-      if (this.inputItem && this.isDisable) {
-        let payload = {
-          menu_id: this.menu.id,
-          consumers: {},
-          item_name: this.inputItem
-        }
-        try {
-          await this.createItem(payload)
-          this.inputItem = ''
-          this.$message.success('added')
-          this.isDisable = false
-        } catch (error) {
-          this.$message.error('add fail')
-          this.isDisable = false
-        }
-      }
-    }
-  }
+  },
+  created() {
+    // Fetch menu details and items based on this.id
+    console.log('Menu ID:', this.id)
+  },
 }
 </script>
-
-<style scoped>
-.card {
-  padding: 20px;
-  border: 1px solid #ebeef5;
-  background-color: #fff;
-  color: #303133;
-  -webkit-transition: .3s;
-  transition: .3s;
-  border-radius: 4px;
-  overflow: hidden;
-}
-.card:hover {
-  cursor: pointer;
-  background-color: grey;
-}
-.consumer-name {
-  font-size: 12px;
-  font-style: italic;
-  display: inline;
-}
-</style>

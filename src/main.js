@@ -1,45 +1,33 @@
-import Vue from 'vue'
+import { createApp } from 'vue'
 import App from './App.vue'
 import router from './config/router'
 import store from './store'
 
-import {
-  Input,
-  Button,
-  Form,
-  FormItem,
-  Tabs,
-  TabPane,
-  Icon,
-  Row,
-  Col,
-  Loading,
-  Message
-} from 'element-ui'
-import 'element-ui/lib/theme-chalk/index.css'
-import 'element-ui/lib/theme-chalk/display.css'
-import lang from 'element-ui/lib/locale/lang/en'
-import locale from 'element-ui/lib/locale'
-locale.use(lang)
+// Vuetify
+import { createVuetify } from 'vuetify'
+import * as components from 'vuetify/components'
+import * as directives from 'vuetify/directives'
+import 'vuetify/styles'
+import '@mdi/font/css/materialdesignicons.css'
 
-Vue.use(Input)
-Vue.use(Form)
-Vue.use(FormItem)
-Vue.use(Tabs)
-Vue.use(TabPane)
-Vue.use(Icon)
-Vue.use(Row)
-Vue.use(Col)
-Vue.use(Button)
+// Toast notifications
+import Toast from 'vue-toastification'
+import 'vue-toastification/dist/index.css'
 
-Vue.use(Loading.directive)
-Vue.prototype.$loading = Loading.service
-Vue.prototype.$message = Message
+const vuetify = createVuetify({
+  components,
+  directives,
+})
 
-Vue.config.productionTip = false
+const app = createApp(App)
 
-new Vue({
-  render: h => h(App),
-  router,
-  store
-}).$mount('#app')
+app.use(vuetify)
+app.use(Toast, {
+  transition: 'Vue-Toastification__bounce',
+  maxToasts: 20,
+  newestOnTop: true,
+})
+app.use(router)
+app.use(store)
+
+app.mount('#app')

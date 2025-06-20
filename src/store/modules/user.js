@@ -1,37 +1,37 @@
 // initial state
 const state = {
   user: null,
-  loading: false
+  loading: false,
 }
 
 // getters
 const getters = {
-  getUser (state) {
+  getUser(state) {
     return state.user
   },
-  getLoading (state) {
+  getLoading(state) {
     return state.loading
-  }
+  },
 }
 
 // actions
 const actions = {
-  setUser ({ commit }, user) {
+  setUser({ commit }, user) {
     commit('setUser', user)
   },
-  setLoading ({ commit }, flag) {
+  setLoading({ commit }, flag) {
     commit('setLoading', flag)
-  }
+  },
 }
 
 // mutations
 const mutations = {
-  setUser (state, user) {
+  setUser(state, user) {
     state.user = user
   },
-  setLoading (state, flag) {
+  setLoading(state, flag) {
     state.loading = flag
-  }
+  },
 }
 
 export default {
@@ -39,5 +39,5 @@ export default {
   state,
   getters,
   actions,
-  mutations
+  mutations,
 }

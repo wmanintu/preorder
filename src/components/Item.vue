@@ -1,18 +1,11 @@
 <template>
-  <div class="item-container">
-    <strong>{{item.item_name}}</strong>
+  <div class="py-2 px-3">
+    <h2>{{ item.item_name }}</h2>
   </div>
 </template>
 
 <script>
 export default {
-  props: [ 'item' ]
+  props: ['item'],
 }
 </script>
-
-<style scoped>
-.item-container {
-  margin: 10px 0px;
-  font-size: 25px;
-}
-</style>

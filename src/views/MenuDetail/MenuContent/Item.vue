@@ -1,0 +1,93 @@
+<template>
+  <v-row class="mb-4">
+    <v-col cols="12">
+      <div class="pa-4">
+        <div class="d-flex justify-between align-center">
+          <div class="flex-grow-1">
+            <h4 class="text-h4 mb-2">{{ item.name }}</h4>
+
+            <p class="text-body-2 text-medium-emphasis">
+              Created: {{ formatDate(item.created_date) }}
+            </p>
+          </div>
+
+          <!-- Quantity controls -->
+          <QuantityControls
+            v-if="currentUser"
+            :item-id="item.id"
+            :menu-id="menuId"
+            :user-id="currentUser.uid"
+            :user-display-name="currentUser.displayName || currentUser.email"
+            :quantity="item.quantity"
+          />
+
+          <!-- Show login message if no user -->
+          <div v-else class="text-body-2 text-medium-emphasis">
+            Login to order
+          </div>
+        </div>
+      </div>
+    </v-col>
+  </v-row>
+</template>
+
+<script>
+import QuantityControls from '@/components/QuantityControls.vue'
+
+export default {
+  name: 'Item',
+
+  components: {
+    QuantityControls,
+  },
+
+  props: {
+    item: {
+      type: Object,
+      required: true,
+    },
+    menuId: {
+      type: String,
+      required: true,
+    },
+    currentUser: {
+      type: Object,
+      default: null,
+    },
+  },
+
+  methods: {
+    formatDate(timestamp) {
+      if (!timestamp) return 'Unknown'
+
+      if (timestamp.seconds) {
+        // Firestore timestamp
+        const date = new Date(timestamp.seconds * 1000)
+        return date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        })
+      } else if (timestamp instanceof Date) {
+        return timestamp.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        })
+      } else {
+        // ISO string or other format
+        const date = new Date(timestamp)
+        return date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        })
+      }
+    },
+  },
+}
+</script>
+
+<style scoped>
+/* Additional styles if needed */
+</style>

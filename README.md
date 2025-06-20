@@ -1,39 +1,74 @@
-# preorder-with-test
+# Preorder App (Vue 3 + Vite)
 
-## Project setup
-```
+A real-time preorder application built with Vue 3, Vite, Element Plus, and Firebase.
+
+## Tech Stack
+
+- **Vue 3** - Latest version of Vue.js with Composition API
+- **Vite** - Fast build tool and development server
+- **Element Plus** - Vue 3 UI component library
+- **Firebase** - Authentication and Firestore database
+- **Vue Router 4** - Client-side routing
+- **Vuex 4** - State management
+
+## Project Setup
+
+```bash
 npm install
 ```
 
-### Compiles and hot-reloads for development
-```
-npm run serve
+### Development Server
+
+```bash
+npm run dev
 ```
 
-### Compiles and minifies for production
-```
+### Build for Production
+
+```bash
 npm run build
 ```
 
-### Run your tests
-```
-npm run test
+### Preview Production Build
+
+```bash
+npm run preview
 ```
 
-### Lints and fixes files
-```
+### Lint and Fix Files
+
+```bash
 npm run lint
 ```
 
-### Run your end-to-end tests
-```
-npm run test:e2e
-```
+### Run Unit Tests
 
-### Run your unit tests
-```
+```bash
 npm run test:unit
 ```
 
-### Customize configuration
-See [Configuration Reference](https://cli.vuejs.org/config/).
+## Environment Variables
+
+Create a `.env` file in the root directory with your Firebase configuration:
+
+```
+VITE_API_KEY=your_firebase_api_key
+```
+
+## Migration Notes
+
+This project has been migrated from Vue 2 + Vue CLI to Vue 3 + Vite:
+
+- Updated to Vue 3 with modern composition API
+- Replaced Element UI with Element Plus
+- Updated Firebase SDK to v9+ modular SDK
+- Changed from Vue CLI to Vite for faster development
+- Updated lifecycle hooks (`beforeDestroy` → `beforeUnmount`)
+- Updated icon system to use Element Plus icons
+
+## Features
+
+- Real-time menu and item management
+- User authentication with Firebase
+- Responsive design with Element Plus components
+- Real-time updates using Firestore listeners

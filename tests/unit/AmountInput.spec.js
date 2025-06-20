@@ -1,4 +1,4 @@
-import { shallowMount , createLocalVue } from '@vue/test-utils'
+import { shallowMount, createLocalVue } from '@vue/test-utils'
 import ElementUI from 'element-ui'
 import AmountInput from '@/components/AmountInput.vue'
 
@@ -11,24 +11,24 @@ const item = {
   amount: 2,
   consumers: [
     {
-      user_id: 115
+      user_id: 115,
     },
     {
-      user_id: 868
-    }
-  ]
+      user_id: 868,
+    },
+  ],
 }
 
 const auth = {
   currentUser: {
     displayName: 'Wut Manintu',
-    uid: 868
-  }
+    uid: 868,
+  },
 }
 
 const wrapper = shallowMount(AmountInput, {
   localVue: localVue,
-  propsData: { item }
+  propsData: { item },
 })
 
 wrapper.setData({ auth: auth })
@@ -53,7 +53,7 @@ describe('Item.vue', () => {
       menu_id: 312,
       user_id: 868,
       user_display_name: 'Wut Manintu',
-      amount: 1
+      amount: 1,
     }
     expect(expected).toEqual(received)
   })
@@ -65,7 +65,7 @@ describe('Item.vue', () => {
       user_id: 868,
       user_display_name: 'Wut Manintu',
       consumerId: '1DEnqj1i2312',
-      type: 'add'
+      type: 'add',
     }
     expect(expected).toEqual(received)
   })

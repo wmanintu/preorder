@@ -1,28 +1,71 @@
-import { menusCollection } from '../config/firebase'
+import { menusCollection, db } from '../config/firebase'
+import {
+  getDocs,
+  addDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  updateDoc,
+} from 'firebase/firestore'
 
 export default {
-  async getMenus () {
+  async getMenus() {
     try {
-      let querySnapshots = await menusCollection.get()
+      let querySnapshots = await getDocs(menusCollection)
       return querySnapshots
     } catch (error) {
       return error
     }
   },
-  async createMenu (data) {
+  async createMenu(data) {
     try {
-      let docRef = await menusCollection.add(data)
+      // Ensure the new schema fields are included
+      const menuData = {
+        title: data.title || '',
+        description: data.description || '', // Ensure it's never undefined
+        active: data.active !== undefined ? data.active : true,
+        created_by: data.created_by,
+        created_date: serverTimestamp(),
+      }
+
+      console.log('API: Sending menu data to Firestore:', menuData)
+      let docRef = await addDoc(menusCollection, menuData)
+      console.log('API: Document created with reference:', docRef)
       return docRef
     } catch (error) {
-      return error
+      console.error('API: Error creating menu in Firestore:', error)
+      throw error // Re-throw the error instead of returning it
     }
   },
-  async getMenu (menuId) {
+  async getMenu(menuId) {
     try {
-      let querySnapshot = await menusCollection.doc(menuId).get()
+      let querySnapshot = await getDoc(doc(db, 'menus', menuId))
       return querySnapshot
     } catch (error) {
       return error
     }
-  }
+  },
+  async updateMenu(menuId, data) {
+    try {
+      const menuRef = doc(db, 'menus', menuId)
+
+      // Ensure the update schema fields are included
+      const menuData = {
+        title: data.title || '',
+        description: data.description || '', // Ensure description is never undefined
+        active: data.active !== undefined ? data.active : true,
+        updated_by: data.updated_by,
+        updated_date: serverTimestamp(),
+        // Keep legacy fields for backward compatibility
+        name: data.title || '',
+        desc: data.description || '', // Ensure legacy desc is never undefined
+      }
+
+      await updateDoc(menuRef, menuData)
+      return { success: true, id: menuId }
+    } catch (error) {
+      console.error('Error updating menu:', error)
+      throw error
+    }
+  },
 }
