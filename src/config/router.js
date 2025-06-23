@@ -7,6 +7,7 @@ import MenuList from '../views/MenuList.vue'
 import CreateMenuForm from '../views/CreateMenuForm.vue'
 import UpdateMenuForm from '../views/UpdateMenuForm.vue'
 import MenuDetail from '../views/MenuDetail/index.vue'
+import UserProfile from '../views/UserProfile.vue'
 import NotFound from '../views/NotFound.vue'
 
 const routes = [
@@ -46,6 +47,12 @@ const routes = [
     name: 'menu-form-edit',
     component: UpdateMenuForm,
     props: true,
+    meta: { requiresAuth: true }, // Require authentication
+  },
+  {
+    path: '/profile',
+    name: 'user-profile',
+    component: UserProfile,
     meta: { requiresAuth: true }, // Require authentication
   },
   {

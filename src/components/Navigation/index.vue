@@ -2,6 +2,7 @@
   <v-app-bar app>
     <!-- User Welcome Section at Start -->
     <UserProfile />
+    <v-divider vertical></v-divider>
 
     <v-spacer></v-spacer>
 
@@ -9,7 +10,10 @@
     <div class="d-flex align-center pa-2 px-4 ga-2">
       <!-- Theme Toggle -->
       <ThemeButton />
+    </div>
+    <v-divider vertical></v-divider>
 
+    <div class="d-flex align-center pa-2 px-4 ga-2">
       <!-- Sign Out Button -->
       <SignOutButton />
     </div>

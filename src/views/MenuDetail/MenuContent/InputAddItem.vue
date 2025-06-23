@@ -11,8 +11,8 @@
         label="Add new item"
         variant="outlined"
         density="comfortable"
-        :rules="nameRules"
         :disabled="loading"
+        :error-messages="inputErrorMessage"
         required
         placeholder="Enter item name..."
       >
@@ -20,7 +20,7 @@
           <v-btn
             type="submit"
             :loading="loading"
-            :disabled="!formValid || loading"
+            :disabled="loading"
             icon="mdi-plus"
             @click="handleSubmit"
           />
@@ -28,7 +28,7 @@
       </v-text-field>
     </v-form>
 
-    <!-- Success/Error Messages -->
+    <!-- Success Messages -->
     <v-alert
       v-if="successMessage"
       type="success"
@@ -38,17 +38,6 @@
       @click:close="successMessage = ''"
     >
       {{ successMessage }}
-    </v-alert>
-
-    <v-alert
-      v-if="errorMessage"
-      type="error"
-      variant="tonal"
-      closable
-      class="mb-3"
-      @click:close="errorMessage = ''"
-    >
-      {{ errorMessage }}
     </v-alert>
   </div>
 </template>
@@ -71,21 +60,11 @@ export default {
       formValid: false,
       loading: false,
       successMessage: '',
-      errorMessage: '',
+      inputErrorMessage: '',
 
       formData: {
         name: '',
       },
-
-      // Validation rules
-      nameRules: [
-        v => !!v || 'Item name is required',
-        v => (v && v.length >= 2) || 'Name must be at least 2 characters',
-        v => (v && v.length <= 50) || 'Name must be less than 50 characters',
-        v =>
-          /^[a-zA-Z0-9\s\-'.,&()]+$/.test(v) ||
-          'Name contains invalid characters',
-      ],
     }
   },
 
@@ -101,16 +80,39 @@ export default {
     ...mapActions('Items', ['createItem']),
 
     async handleSubmit() {
-      if (!this.formValid || this.loading) return
+      if (this.loading) return
+
+      // Manual validation
+      const name = this.formData.name.trim()
+
+      if (!name) {
+        this.inputErrorMessage = 'Item name is required'
+        return
+      }
+
+      if (name.length < 2) {
+        this.inputErrorMessage = 'Name must be at least 2 characters'
+        return
+      }
+
+      if (name.length > 50) {
+        this.inputErrorMessage = 'Name must be less than 50 characters'
+        return
+      }
+
+      if (!/^[a-zA-Z0-9\s\-'.,&()]+$/.test(name)) {
+        this.inputErrorMessage = 'Name contains invalid characters'
+        return
+      }
 
       // Validate user is logged in
       if (!this.currentUser?.uid) {
-        this.errorMessage = 'You must be logged in to add items'
+        this.inputErrorMessage = 'You must be logged in to add items'
         return
       }
 
       this.loading = true
-      this.errorMessage = ''
+      this.inputErrorMessage = ''
       this.successMessage = ''
 
       try {
@@ -140,7 +142,7 @@ export default {
         })
       } catch (error) {
         console.error('Error creating item:', error)
-        this.errorMessage =
+        this.inputErrorMessage =
           error.message || 'Failed to create item. Please try again.'
       } finally {
         this.loading = false
@@ -161,7 +163,7 @@ export default {
 
     clearMessages() {
       this.successMessage = ''
-      this.errorMessage = ''
+      this.inputErrorMessage = ''
     },
   },
 
