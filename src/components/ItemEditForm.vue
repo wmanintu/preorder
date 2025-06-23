@@ -40,6 +40,8 @@
 </template>
 
 <script>
+import { mapActions } from 'vuex'
+
 export default {
   name: 'ItemEditForm',
 
@@ -48,16 +50,17 @@ export default {
       type: Object,
       required: true,
     },
-    loading: {
-      type: Boolean,
-      default: false,
+    menuId: {
+      type: String,
+      required: true,
     },
   },
 
-  emits: ['save', 'cancel'],
+  emits: ['saved', 'cancelled'],
 
   data() {
     return {
+      loading: false,
       nameErrorMessage: '',
       formData: {
         name: '',
@@ -83,9 +86,10 @@ export default {
       this.nameErrorMessage = ''
     },
   },
-
   methods: {
-    handleSubmit() {
+    ...mapActions('Items', ['updateItem']),
+
+    async handleSubmit() {
       if (this.loading) return
 
       // Manual validation
@@ -111,17 +115,37 @@ export default {
         return
       }
 
-      // Emit save event with form data
-      this.$emit('save', {
-        name: name,
-      })
+      this.loading = true
+
+      try {
+        // Update item with new data
+        await this.updateItem({
+          id: this.item.id,
+          data: {
+            name: name,
+            updated_date: new Date(),
+          },
+        })
+
+        // Emit saved event with updated data
+        this.$emit('saved', {
+          itemId: this.item.id,
+          itemName: name,
+        })
+      } catch (error) {
+        console.error('Error updating item:', error)
+        this.nameErrorMessage =
+          error.message || 'Failed to update item. Please try again.'
+      } finally {
+        this.loading = false
+      }
     },
 
     handleCancel() {
       // Reset form
       this.resetForm()
-      // Emit cancel event
-      this.$emit('cancel')
+      // Emit cancelled event
+      this.$emit('cancelled')
     },
 
     resetForm() {

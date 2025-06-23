@@ -6,9 +6,9 @@
         <ItemEditForm
           v-if="editMode"
           :item="item"
-          :loading="saving"
-          @save="saveItem"
-          @cancel="cancelEdit"
+          :menu-id="menuId"
+          @saved="handleItemSaved"
+          @cancelled="handleEditCancelled"
         />
 
         <!-- View Mode -->
@@ -94,12 +94,45 @@
       </div>
     </v-col>
   </v-row>
+
+  <!-- Confirmation Dialog -->
+  <v-dialog v-model="showDeleteDialog" max-width="500" persistent>
+    <v-card>
+      <v-card-title class="text-h5"> Deactivate Item </v-card-title>
+
+      <v-card-text>
+        Are you sure you want to deactivate "{{ item.name }}"? This will also
+        deactivate all orders for this item.
+      </v-card-text>
+
+      <v-card-actions>
+        <v-spacer></v-spacer>
+        <v-btn
+          color="grey"
+          variant="text"
+          @click="showDeleteDialog = false"
+          :disabled="deletingItem"
+        >
+          Cancel
+        </v-btn>
+        <v-btn
+          color="error"
+          variant="flat"
+          @click="confirmDeleteItem"
+          :loading="deletingItem"
+        >
+          Deactivate
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <script>
 import QuantityControls from '@/components/QuantityControls.vue'
 import ItemEditForm from '@/components/ItemEditForm.vue'
 import { mapActions } from 'vuex'
+import { useToast } from 'vue-toastification'
 
 export default {
   name: 'Item',
@@ -126,10 +159,16 @@ export default {
 
   emits: ['item-updated', 'item-deleted'],
 
+  setup() {
+    const toast = useToast()
+    return { toast }
+  },
+
   data() {
     return {
       editMode: false,
-      saving: false,
+      showDeleteDialog: false,
+      deletingItem: false,
     }
   },
 
@@ -144,7 +183,8 @@ export default {
   },
 
   methods: {
-    ...mapActions('Items', ['updateItem', 'deleteItem']),
+    ...mapActions('Items', ['deleteItem']),
+
     formatDate(timestamp) {
       if (!timestamp) return 'Unknown'
 
@@ -182,54 +222,36 @@ export default {
       this.editMode = true
     },
 
-    cancelEdit() {
-      // Exit edit mode
+    handleEditCancelled() {
+      // Exit edit mode when cancelled
       this.editMode = false
     },
 
-    async saveItem(formData) {
-      this.saving = true
-
-      try {
-        // Update item with new data
-        await this.updateItem({
-          id: this.item.id,
-          data: {
-            name: formData.name,
-            updated_date: new Date(),
-          },
-        })
-
-        // Exit edit mode
-        this.editMode = false
-
-        // Emit success event
-        this.$emit('item-updated', {
-          itemId: this.item.id,
-          itemName: formData.name,
-        })
-      } catch (error) {
-        console.error('Error updating item:', error)
-        // Handle error appropriately
-        alert('Failed to update item. Please try again.')
-      } finally {
-        this.saving = false
-      }
+    handleItemSaved(eventData) {
+      // Exit edit mode and emit event to parent
+      this.editMode = false
+      this.$emit('item-updated', eventData)
     },
 
-    async handleDeleteItem() {
+    handleItemDeleted(eventData) {
+      // Emit delete event to parent (edit mode will be closed by item removal)
+      this.$emit('item-deleted', eventData)
+    },
+
+    handleDeleteItem() {
       // Show confirmation dialog
-      if (
-        !confirm(
-          `Are you sure you want to deactivate "${this.item.name}"? This will also deactivate all orders for this item.`
-        )
-      ) {
-        return
-      }
+      this.showDeleteDialog = true
+    },
+
+    async confirmDeleteItem() {
+      this.deletingItem = true
 
       try {
         // Deactivate the item and its orders
         const result = await this.deleteItem(this.item.id)
+
+        // Close dialog
+        this.showDeleteDialog = false
 
         // Show success message with details
         const message =
@@ -237,9 +259,9 @@ export default {
             ? `Item deactivated and ${result.deactivatedOrdersCount} orders were also deactivated.`
             : 'Item deactivated successfully.'
 
-        alert(message)
+        this.showSuccessMessage(message)
 
-        // Emit delete event (keeping same event name for compatibility)
+        // Emit delete event
         this.$emit('item-deleted', {
           itemId: this.item.id,
           itemName: this.item.name,
@@ -247,9 +269,18 @@ export default {
         })
       } catch (error) {
         console.error('Error deactivating item:', error)
-        // Could show error message to user
-        alert('Failed to deactivate item. Please try again.')
+        this.showErrorMessage('Failed to deactivate item. Please try again.')
+      } finally {
+        this.deletingItem = false
       }
+    },
+
+    showSuccessMessage(message) {
+      this.toast.success(message)
+    },
+
+    showErrorMessage(message) {
+      this.toast.error(message)
     },
   },
 }
