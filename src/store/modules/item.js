@@ -25,12 +25,17 @@ import {
 const state = {
   items: [],
   unsubItems: null,
+  loading: false,
 }
 
 // getters
 const getters = {
   getItems(state) {
     return state.items
+  },
+
+  isLoading(state) {
+    return state.loading
   },
 
   UserMenuItems(state, getters, rootState) {
@@ -137,7 +142,7 @@ const actions = {
     }
 
     // Set loading state if you have one
-    // commit('setItemsLoading', true)
+    commit('setLoading', true)
 
     try {
       const itemsQuery = query(
@@ -167,11 +172,11 @@ const actions = {
 
           console.log(`Loaded ${items.length} items for menu ${menuId}`)
           commit('setItems', items)
-          // commit('setItemsLoading', false)
+          commit('setLoading', false)
         },
         error => {
           console.error('Error loading items:', error)
-          // commit('setItemsLoading', false)
+          commit('setLoading', false)
           // You might want to commit an error state here
           // commit('setItemsError', error.message)
         }
@@ -180,7 +185,7 @@ const actions = {
       commit('setUnsubItems', unsubItems)
     } catch (error) {
       console.error('Error setting up items listener:', error)
-      // commit('setItemsLoading', false)
+      commit('setLoading', false)
       // commit('setItemsError', error.message)
     }
   },
@@ -291,6 +296,10 @@ const mutations = {
 
   setUnsubItems(state, unsubscriber) {
     state.unsubItems = unsubscriber
+  },
+
+  setLoading(state, loading) {
+    state.loading = loading
   },
 
   // Optional: Add individual item mutations for real-time updates

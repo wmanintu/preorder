@@ -1,28 +1,43 @@
 <template>
   <div class="d-flex align-center ga-4">
-    <v-btn
-      icon="mdi-minus"
-      size="small"
-      variant="outlined"
-      :disabled="quantity === 0 || loading"
-      :loading="loading && operation === 'decrement'"
-      @click="handleDecrement"
-    />
-
-    <div class="mx-3 mt-2" :class="{ 'loading-pulse': loading }">
-      <span class="text-h2" :class="{ 'text-success': displayQuantity > 0 }">{{
-        displayQuantity
-      }}</span>
+    <!-- Loading spinner when orders are loading -->
+    <div v-if="ordersLoading">
+      <v-progress-circular
+        indeterminate
+        color="primary"
+        size="24"
+        class="mx-2"
+      />
     </div>
 
-    <v-btn
-      icon="mdi-plus"
-      size="small"
-      variant="outlined"
-      :disabled="loading"
-      :loading="loading && operation === 'increment'"
-      @click="handleIncrement"
-    />
+    <!-- Quantity controls when not loading -->
+    <template v-else>
+      <v-btn
+        icon="mdi-minus"
+        size="small"
+        variant="outlined"
+        :disabled="quantity === 0 || loading"
+        :loading="loading && operation === 'decrement'"
+        @click="handleDecrement"
+      />
+
+      <div class="mx-3 mt-2" :class="{ 'loading-pulse': loading }">
+        <span
+          class="text-h2"
+          :class="{ 'text-success': displayQuantity > 0 }"
+          >{{ displayQuantity }}</span
+        >
+      </div>
+
+      <v-btn
+        icon="mdi-plus"
+        size="small"
+        variant="outlined"
+        :disabled="loading"
+        :loading="loading && operation === 'increment'"
+        @click="handleIncrement"
+      />
+    </template>
   </div>
 </template>
 
@@ -87,6 +102,7 @@ export default {
 
   computed: {
     ...mapGetters('Orders', ['getOrderIdByUserAndItem']),
+    ...mapGetters('Orders', { ordersLoading: 'isLoading' }),
 
     orderId() {
       return this.getOrderIdByUserAndItem(this.userId, this.itemId)
