@@ -14,6 +14,9 @@ import '@mdi/font/css/materialdesignicons.css'
 import Toast from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
 
+// Cache Manager
+import { cacheManager } from './util/cacheManager'
+
 const vuetify = createVuetify({
   components,
   directives,
@@ -35,5 +38,13 @@ app.use(Toast, {
 })
 app.use(router)
 app.use(store)
+
+// Initialize cache management
+cacheManager.setupCacheUpdateNotifications()
+
+// Check for version updates
+if (cacheManager.checkVersionUpdate()) {
+  console.log('App version updated - cache will be refreshed')
+}
 
 app.mount('#app')
