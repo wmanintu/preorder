@@ -11,7 +11,7 @@
         label="Add new item"
         variant="outlined"
         density="comfortable"
-        :disabled="loading"
+        :disabled="isLoading"
         :error-messages="inputErrorMessage"
         required
         placeholder="Enter item name..."
@@ -19,8 +19,8 @@
         <template #append>
           <v-btn
             type="submit"
-            :loading="loading"
-            :disabled="loading"
+            :loading="isLoading"
+            :disabled="isLoading"
             icon="mdi-plus"
             @click="handleSubmit"
           />
@@ -58,7 +58,7 @@ export default {
   data() {
     return {
       formValid: false,
-      loading: false,
+      isLoading: false,
       successMessage: '',
       inputErrorMessage: '',
 
@@ -80,7 +80,7 @@ export default {
     ...mapActions('Items', ['createItem']),
 
     async handleSubmit() {
-      if (this.loading) return
+      if (this.isLoading) return
 
       // Manual validation
       const name = this.formData.name.trim()
@@ -111,7 +111,7 @@ export default {
         return
       }
 
-      this.loading = true
+      this.isLoading = true
       this.inputErrorMessage = ''
       this.successMessage = ''
 
@@ -120,6 +120,7 @@ export default {
         const itemData = {
           name: this.formData.name.trim(),
           menu_id: this.menuId,
+          active: true,
           created_by: this.currentUser.uid,
           created_date: new Date(),
         }
@@ -145,7 +146,7 @@ export default {
         this.inputErrorMessage =
           error.message || 'Failed to create item. Please try again.'
       } finally {
-        this.loading = false
+        this.isLoading = false
       }
     },
 
