@@ -138,11 +138,16 @@ const state = {
   rawOrders: [], // Individual order documents with IDs
   unsubOrdersListener: null,
   unsubOrdersItemListener: null,
+  loading: false,
 }
 
 const getters = {
   getOrders(state) {
     return state.orders
+  },
+
+  isLoading(state) {
+    return state.loading
   },
 
   getOrdersWithUsers(state) {
@@ -247,6 +252,8 @@ const actions = {
       }
     }
 
+    commit('setLoading', true)
+
     try {
       const ordersQuery = query(
         ordersCollection,
@@ -264,6 +271,7 @@ const actions = {
             console.log(`Processed orders with user data:`, orders.length)
             commit('setOrders', orders)
             commit('setRawOrders', rawOrders)
+            commit('setLoading', false)
           } catch (error) {
             console.error('Error processing orders snapshot:', error)
             // Fallback to basic processing without user data
@@ -282,10 +290,12 @@ const actions = {
             })
             commit('setOrders', basicOrders)
             commit('setRawOrders', basicRawOrders)
+            commit('setLoading', false)
           }
         },
         error => {
           console.error('Error listening to orders:', error)
+          commit('setLoading', false)
           throw new Error(`Failed to listen to orders: ${error.message}`)
         }
       )
@@ -507,6 +517,9 @@ const mutations = {
   },
   setUnsubOrdersListener(state, data) {
     state.unsubOrdersListener = data
+  },
+  setLoading(state, loading) {
+    state.loading = loading
   },
 }
 

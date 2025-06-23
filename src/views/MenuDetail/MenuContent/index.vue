@@ -1,13 +1,10 @@
 <template>
   <div>
     <!-- Loading state -->
-    <div v-if="loading" class="text-center py-8">
-      <v-progress-circular
-        indeterminate
-        size="64"
-        color="primary"
-      ></v-progress-circular>
-      <p class="mt-4 text-medium-emphasis">Loading menu items...</p>
+    <div v-if="itemsLoading" class="py-8">
+      <v-skeleton-loader
+        type="heading, list-item-two-line, heading, list-item-two-line"
+      />
     </div>
 
     <!-- Empty state when no items -->
@@ -75,6 +72,8 @@ export default {
     ...mapState('Orders', ['orders']),
     ...mapState('Users', ['user', 'userLoading']),
     ...mapGetters('Items', ['UserMenuItems']),
+    ...mapGetters('Items', { itemsLoading: 'isLoading' }),
+    ...mapGetters('Orders', { ordersLoading: 'isLoading' }),
 
     menuId() {
       return this.$route.params.id
@@ -84,9 +83,8 @@ export default {
       return this.user
     },
 
-    loading() {
-      // Show loading while items are being fetched or user is being authenticated
-      return this.items === null || this.items === undefined || this.userLoading
+    isLoading() {
+      return this.itemsLoading || this.userLoading
     },
   },
 

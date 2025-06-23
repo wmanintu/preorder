@@ -10,6 +10,7 @@ updated_date: timestamp (optional)
 */
 import item from '../../api/item.js'
 import itemApi from '../../api/item.js'
+import orderApi from '../../api/order.js'
 import { db, auth, itemsCollection } from '../../config/firebase'
 import {
   query,
@@ -24,12 +25,17 @@ import {
 const state = {
   items: [],
   unsubItems: null,
+  loading: false,
 }
 
 // getters
 const getters = {
   getItems(state) {
     return state.items
+  },
+
+  isLoading(state) {
+    return state.loading
   },
 
   UserMenuItems(state, getters, rootState) {
@@ -79,33 +85,35 @@ const getters = {
     })
 
     // Map items with cart information and users who ordered
-    return state.items.map(item => {
-      const quantity = quantityMap.get(item.id) || 0
-      const order_id = orderIdMap.get(item.id) || null
+    return state.items
+      .map(item => {
+        const quantity = quantityMap.get(item.id) || 0
+        const order_id = orderIdMap.get(item.id) || null
 
-      // Get all users who ordered this item with quantity > 0
-      const usersWhoOrdered = rawOrders
-        .filter(order => order.item_id === item.id && order.quantity > 0)
-        .map(order => ({
-          user_id: order.user_id,
-          user_display_name:
-            order.user?.displayName ||
-            order.user_display_name ||
-            'Unknown User',
-          user_email: order.user?.email || 'unknown@example.com',
-          quantity: order.quantity,
-          order_id: order.id,
-        }))
+        // Get all users who ordered this item with quantity > 0
+        const usersWhoOrdered = rawOrders
+          .filter(order => order.item_id === item.id && order.quantity > 0)
+          .map(order => ({
+            user_id: order.user_id,
+            user_display_name:
+              order.user?.displayName ||
+              order.user_display_name ||
+              'Unknown User',
+            user_email: order.user?.email || 'unknown@example.com',
+            quantity: order.quantity,
+            order_id: order.id,
+          }))
 
-      return {
-        ...item,
-        quantity,
-        order_id,
-        user_id: userId,
-        inCart: quantity > 0,
-        usersWhoOrdered,
-      }
-    })
+        return {
+          ...item,
+          quantity,
+          order_id,
+          user_id: userId,
+          inCart: quantity > 0,
+          usersWhoOrdered,
+        }
+      })
+      .filter(item => item.active) // Filter out inactive items
   },
 }
 
@@ -134,7 +142,7 @@ const actions = {
     }
 
     // Set loading state if you have one
-    // commit('setItemsLoading', true)
+    commit('setLoading', true)
 
     try {
       const itemsQuery = query(
@@ -164,11 +172,11 @@ const actions = {
 
           console.log(`Loaded ${items.length} items for menu ${menuId}`)
           commit('setItems', items)
-          // commit('setItemsLoading', false)
+          commit('setLoading', false)
         },
         error => {
           console.error('Error loading items:', error)
-          // commit('setItemsLoading', false)
+          commit('setLoading', false)
           // You might want to commit an error state here
           // commit('setItemsError', error.message)
         }
@@ -177,7 +185,7 @@ const actions = {
       commit('setUnsubItems', unsubItems)
     } catch (error) {
       console.error('Error setting up items listener:', error)
-      // commit('setItemsLoading', false)
+      commit('setLoading', false)
       // commit('setItemsError', error.message)
     }
   },
@@ -219,6 +227,58 @@ const actions = {
       throw error // Re-throw to allow component to handle
     }
   },
+
+  async updateItem({ commit }, { id, data }) {
+    try {
+      // Validate required fields
+      if (!id) {
+        throw new Error('Item ID is required')
+      }
+
+      // Prepare update data with current timestamp
+      const updateData = {
+        ...data,
+        updated_date: new Date(),
+      }
+
+      await itemApi.updateItem(id, updateData)
+      console.log('Item updated successfully:', id)
+
+      // The real-time listener will handle updating the state
+      return { id, ...updateData }
+    } catch (error) {
+      console.error('Error updating item:', error)
+      throw error
+    }
+  },
+
+  async deleteItem({ commit }, itemId) {
+    try {
+      // Validate required fields
+      if (!itemId) {
+        throw new Error('Item ID is required')
+      }
+
+      // Step 1: Deactivate the item (set active: false)
+      await itemApi.deactivateItem(itemId)
+      console.log('Item deactivated successfully:', itemId)
+
+      // Step 2: Deactivate all orders containing this item
+      const result = await orderApi.deactivateOrdersByItemId(itemId)
+      console.log(
+        `Deactivated ${result.deactivatedOrdersCount} orders for item ${itemId}`
+      )
+
+      // The real-time listener will handle updating the state
+      return {
+        itemId,
+        deactivatedOrdersCount: result.deactivatedOrdersCount,
+      }
+    } catch (error) {
+      console.error('Error deactivating item and orders:', error)
+      throw error
+    }
+  },
 }
 
 // mutations
@@ -236,6 +296,10 @@ const mutations = {
 
   setUnsubItems(state, unsubscriber) {
     state.unsubItems = unsubscriber
+  },
+
+  setLoading(state, loading) {
+    state.loading = loading
   },
 
   // Optional: Add individual item mutations for real-time updates
