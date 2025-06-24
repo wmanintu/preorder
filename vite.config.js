@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
+import { VitePWA } from 'vite-plugin-pwa'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { resolve } from 'path'
 
@@ -15,7 +16,34 @@ export default defineConfig(({ command, mode }) => {
       vuetify({
         autoImport: true,
       }),
-      // PWA/Workbox completely removed
+      // PWA Plugin with different strategy to avoid initialization issues
+      VitePWA({
+        registerType: 'autoUpdate', // Changed from 'prompt' to avoid virtual module issues
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+          cleanupOutdatedCaches: true,
+        },
+        manifest: {
+          name: 'Preorder App',
+          short_name: 'Preorder',
+          description: 'Food preorder management application',
+          theme_color: '#1976d2',
+          background_color: '#ffffff',
+          display: 'standalone',
+          scope: '/',
+          start_url: '/',
+          icons: [
+            {
+              src: 'favicon.ico',
+              sizes: '64x64 32x32 24x24 16x16',
+              type: 'image/x-icon',
+            },
+          ],
+        },
+        devOptions: {
+          enabled: false, // Only enable PWA in production
+        },
+      }),
       // Bundle analyzer - only run when ANALYZE env var is set
       ...(env.ANALYZE
         ? [

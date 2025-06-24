@@ -34,6 +34,7 @@ import { auth } from './config/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import Navigation from './components/Navigation/index.vue'
 import Footer from './components/Footer.vue'
+// import { registerPWA, updateApp as updatePWAApp } from './utils/pwa.js'
 import userApi from './api/user.js'
 
 export default {
@@ -131,5 +132,5 @@ export default {
 </script>
 
 <style scoped>
-/* You can add custom styles here if needed */
+/* Custom styles if needed */
 </style>
