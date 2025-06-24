@@ -1,42 +1,55 @@
 <template>
   <v-container>
-    <v-row class="mb-4">
-      <v-col class="text-right">
+    <!-- Header Section -->
+    <div class="d-flex justify-between align-start mb-6">
+      <div class="flex-grow-1">
+        <h1 class="text-h3 font-weight-bold mb-2">Menus</h1>
+        <p class="text-h6 text-medium-emphasis mb-0">
+          Manage your menus, add items, and track orders in real-time.
+        </p>
+      </div>
+      <div class="ml-4">
         <v-btn
           color="primary"
           @click="redirect('menu-form-create')"
-          icon="mdi-plus"
+          prepend-icon="mdi-plus"
           size="large"
-        />
-      </v-col>
-    </v-row>
+        >
+          Create Menu
+        </v-btn>
+      </div>
+    </div>
 
     <!-- Skeleton Loading -->
     <v-row v-if="loading">
-      <v-col
-        v-for="n in 8"
-        :key="`skeleton-${n}`"
-        cols="12"
-        sm="6"
-        md="4"
-        lg="3"
-      >
-        <v-card>
-          <!-- Menu Title Skeleton -->
-          <div class="pa-4 pb-2">
-            <v-skeleton-loader type="heading" class="mb-0" />
-          </div>
+      <v-col cols="12">
+        <v-list lines="three">
+          <v-list-item v-for="n in 6" :key="`skeleton-${n}`" class="px-0 py-4">
+            <!-- <template v-slot:prepend>
+              <v-skeleton-loader
+                type="avatar"
+                width="48"
+                height="48"
+                class="mr-4"
+              />
+            </template> -->
 
-          <!-- Menu Description Skeleton -->
-          <div class="px-4 py-2 flex-grow-1">
-            <v-skeleton-loader type="paragraph@1" class="mb-0" />
-          </div>
+            <v-list-item-title class="mb-2">
+              <v-skeleton-loader type="heading" width="60%" />
+              <v-skeleton-loader type="chip" width="80" class="ml-3" />
+            </v-list-item-title>
 
-          <!-- Timestamp Skeleton -->
-          <div class="pa-4 pt-0 d-flex justify-end">
-            <v-skeleton-loader type="text" width="170" class="mb-0" />
-          </div>
-        </v-card>
+            <v-list-item-subtitle class="mb-3">
+              <v-skeleton-loader type="paragraph@1" />
+            </v-list-item-subtitle>
+
+            <v-skeleton-loader type="text" width="180" />
+
+            <template v-slot:append>
+              <v-skeleton-loader type="button" width="40" height="40" />
+            </template>
+          </v-list-item>
+        </v-list>
       </v-col>
     </v-row>
 
@@ -59,30 +72,87 @@
       </v-col>
     </v-row>
 
-    <!-- Actual Menu Cards -->
+    <!-- Actual Menu List -->
     <v-row v-else-if="!loading && menus.length > 0">
-      <v-col
-        v-for="(menu, index) in menus"
-        :key="index"
-        cols="12"
-        sm="6"
-        md="4"
-        lg="3"
-      >
-        <MenuCard :menu="menu" />
+      <v-col cols="12">
+        <v-list lines="three">
+          <template v-for="(menu, index) in menus" :key="menu.id">
+            <v-list-item @click="goToMenuDetail(menu.id)" :ripple="true">
+              <!-- <template v-slot:prepend>
+                <v-avatar
+                  color="primary"
+                  variant="tonal"
+                  size="48"
+                  class="mr-4"
+                >
+                  <v-icon>mdi-silverware-fork-knife</v-icon>
+                </v-avatar>
+              </template> -->
+              <v-chip
+                v-if="menu.data.active !== undefined"
+                :color="menu.data.active ? 'success' : 'error'"
+                variant="tonal"
+                size="small"
+                :prepend-icon="menu.data.active ? 'mdi-check' : 'mdi-lock'"
+              >
+                {{ menu.data.active ? 'Active' : 'Expired' }}
+              </v-chip>
+
+              <v-list-item-title class="d-flex align-center gap-3 mb-2">
+                <h3 class="text-h5 font-weight-bold">
+                  {{ menu.data?.title || menu.data?.name || 'Untitled Menu' }}
+                </h3>
+              </v-list-item-title>
+
+              <v-list-item-subtitle class="mb-3">
+                <p
+                  v-if="menu.data?.description || menu.data?.desc"
+                  class="text-body-1 text-medium-emphasis"
+                >
+                  {{ menu.data.description || menu.data.desc }}
+                </p>
+                <p v-else class="text-body-2 text-disabled font-italic">
+                  No description provided
+                </p>
+              </v-list-item-subtitle>
+
+              <div class="d-flex align-center text-body-2 text-medium-emphasis">
+                <v-icon size="small" class="mr-2">mdi-clock-outline</v-icon>
+                <span>
+                  Created
+                  {{
+                    formatTimestamp(
+                      menu.data?.created_date || menu.data?.timestamp
+                    )
+                  }}
+                </span>
+              </div>
+
+              <template v-slot:append>
+                <v-btn
+                  icon="mdi-chevron-right"
+                  variant="text"
+                  size="small"
+                  class="text-medium-emphasis"
+                />
+              </template>
+            </v-list-item>
+
+            <v-divider
+              v-if="index < menus.length - 1"
+              :key="`divider-${index}`"
+            />
+          </template>
+        </v-list>
       </v-col>
     </v-row>
   </v-container>
 </template>
 
 <script>
-import MenuCard from '../components/MenuCard.vue'
 import { mapGetters, mapActions } from 'vuex'
 
 export default {
-  components: {
-    MenuCard,
-  },
   data() {
     return {
       inputItem: '',
@@ -108,6 +178,23 @@ export default {
     }),
     redirect(routeName) {
       this.$router.push({ name: routeName })
+    },
+    goToMenuDetail(menuId) {
+      this.$router.push({
+        name: 'menu-detail',
+        params: { id: menuId },
+      })
+    },
+    formatTimestamp(timestamp) {
+      if (timestamp && timestamp.seconds) {
+        const date = new Date(timestamp.seconds * 1000)
+        return date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        })
+      }
+      return ''
     },
   },
 }
