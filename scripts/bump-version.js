@@ -5,8 +5,13 @@
  * Automatically bumps version and updates environment variables for cache busting
  */
 
-const fs = require('fs')
-const path = require('path')
+import fs from 'fs'
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+// Get __dirname equivalent in ES modules
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
 
 function bumpVersion(type = 'patch') {
   try {
@@ -34,9 +39,7 @@ function bumpVersion(type = 'patch') {
 
     // Update package.json
     packageJson.version = newVersion
-    fs.writeFileSync(packagePath, JSON.stringify(packageJson, null, 2) + '\n')
-
-    // Update .env file
+    fs.writeFileSync(packagePath, JSON.stringify(packageJson, null, 2) + '\n') // Update .env file
     const envPath = path.join(__dirname, '../.env')
     if (fs.existsSync(envPath)) {
       let envContent = fs.readFileSync(envPath, 'utf8')
@@ -51,11 +54,22 @@ function bumpVersion(type = 'patch') {
         envContent += `\nVITE_APP_VERSION=${newVersion}\n`
       }
 
+      // Update or add build timestamp
+      const buildTime = Date.now().toString()
+      if (envContent.includes('VITE_BUILD_TIME=')) {
+        envContent = envContent.replace(
+          /VITE_BUILD_TIME=.*/,
+          `VITE_BUILD_TIME=${buildTime}`
+        )
+      } else {
+        envContent += `VITE_BUILD_TIME=${buildTime}\n`
+      }
+
       fs.writeFileSync(envPath, envContent)
     }
-
     console.log(`✅ Version bumped to ${newVersion}`)
-    console.log(`📝 Updated package.json and .env`)
+    console.log(`📝 Updated package.json and .env with build timestamp`)
+    console.log(`🕐 Build time: ${new Date().toLocaleString()}`)
 
     return newVersion
   } catch (error) {
@@ -65,9 +79,9 @@ function bumpVersion(type = 'patch') {
 }
 
 // Run if called directly
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   const versionType = process.argv[2] || 'patch'
   bumpVersion(versionType)
 }
 
-module.exports = { bumpVersion }
+export { bumpVersion }

@@ -74,6 +74,19 @@ export default {
       onRegisterError(error) {
         console.log('SW registration error', error)
       },
+      onNeedRefresh() {
+        console.log('SW needs refresh - update available')
+        // Dispatch custom event to notify other components
+        window.dispatchEvent(
+          new CustomEvent('swUpdateAvailable', {
+            detail: {
+              type: 'SERVICE_WORKER_UPDATE',
+              timestamp: Date.now(),
+              version: import.meta.env.VITE_APP_VERSION,
+            },
+          })
+        )
+      },
     })
 
     const showUpdateAvailable = computed({

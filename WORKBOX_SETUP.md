@@ -25,11 +25,13 @@ This document explains how Workbox has been integrated into your Vue.js applicat
 - **Debug helpers** available in browser console
 - **Critical resource preloading**
 
-### 4. Version Management
+### 4. Version Management & Display
 
 - **Automatic version bumping** scripts
 - **Environment variable integration**
 - **Build-time version injection**
+- **Version display in footer** with update indicators
+- **Detailed version information** dialog with system status
 
 ## 🔧 How It Works
 
@@ -106,6 +108,7 @@ npm run deploy:production
 ### New Files
 
 - `src/components/ServiceWorkerUpdate.vue` - Update notification component
+- `src/components/VersionInfo.vue` - Detailed version information dialog
 - `src/util/cacheManager.js` - Cache management utility
 - `scripts/bump-version.js` - Version management script
 
@@ -113,9 +116,10 @@ npm run deploy:production
 
 - `vite.config.js` - Added Workbox PWA plugin configuration
 - `src/App.vue` - Added ServiceWorkerUpdate component
+- `src/components/Footer.vue` - Added version display and update indicators
 - `src/main.js` - Initialize cache manager
 - `package.json` - Added version management scripts
-- `.env` - Added VITE_APP_VERSION variable
+- `.env` - Added VITE_APP_VERSION and VITE_BUILD_TIME variables
 
 ## ⚙️ Configuration
 

@@ -11,22 +11,37 @@
         label="Add new item"
         variant="outlined"
         density="comfortable"
-        :disabled="isLoading"
+        :disabled="isLoading || !isMenuActive"
         :error-messages="inputErrorMessage"
         required
-        placeholder="Enter item name..."
+        :placeholder="
+          isMenuActive
+            ? 'Enter item name...'
+            : 'Menu is inactive - cannot add items'
+        "
       >
         <template #append>
           <v-btn
             type="submit"
             :loading="isLoading"
-            :disabled="isLoading"
+            :disabled="isLoading || !isMenuActive"
             icon="mdi-plus"
             @click="handleSubmit"
           />
         </template>
       </v-text-field>
     </v-form>
+
+    <!-- Menu Inactive Warning -->
+    <v-alert
+      v-if="!isMenuActive"
+      type="warning"
+      variant="tonal"
+      class="mb-3"
+      icon="mdi-lock"
+    >
+      This menu is currently inactive. Items cannot be added or modified.
+    </v-alert>
 
     <!-- Success Messages -->
     <v-alert
@@ -43,7 +58,7 @@
 </template>
 
 <script>
-import { mapActions, mapState } from 'vuex'
+import { mapActions, mapState, mapGetters } from 'vuex'
 
 export default {
   name: 'InputAddItem',
@@ -70,9 +85,19 @@ export default {
 
   computed: {
     ...mapState('Users', ['user']),
+    ...mapGetters('Menus', ['getMenu']),
 
     currentUser() {
       return this.user
+    },
+
+    currentMenu() {
+      return this.getMenu
+    },
+
+    isMenuActive() {
+      // Check if current menu is active
+      return this.currentMenu?.data?.active === true
     },
   },
 
@@ -80,7 +105,13 @@ export default {
     ...mapActions('Items', ['createItem']),
 
     async handleSubmit() {
-      if (this.isLoading) return
+      if (this.isLoading || !this.isMenuActive) return
+
+      // Check menu is still active before proceeding
+      if (!this.isMenuActive) {
+        this.inputErrorMessage = 'Cannot add items to an inactive menu'
+        return
+      }
 
       // Manual validation
       const name = this.formData.name.trim()

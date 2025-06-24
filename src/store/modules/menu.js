@@ -101,11 +101,7 @@ const actions = {
 
     // Create query to get only active menus
     // Use created_date for new schema, fallback to timestamp for legacy
-    const menusQuery = query(
-      menusCollection,
-      where('active', '==', true),
-      orderBy('created_date', 'desc')
-    )
+    const menusQuery = query(menusCollection, orderBy('created_date', 'desc'))
 
     let unsubMenuOne = onSnapshot(
       menusQuery,
@@ -113,10 +109,8 @@ const actions = {
         let menus = []
         snapshot.forEach(doc => {
           const data = doc.data()
-          // Double-check active status (in case of data inconsistencies)
-          if (data.active === true) {
-            menus.push({ id: doc.id, data })
-          }
+
+          menus.push({ id: doc.id, data })
         })
         commit('setMenus', menus)
         commit('setLoading', false)
@@ -137,10 +131,8 @@ const actions = {
             let menus = []
             snapshot.forEach(doc => {
               const data = doc.data()
-              // Double-check active status
-              if (data.active === true) {
-                menus.push({ id: doc.id, data })
-              }
+
+              menus.push({ id: doc.id, data })
             })
             commit('setMenus', menus)
             commit('setLoading', false)
@@ -162,10 +154,8 @@ const actions = {
                 let menus = []
                 snapshot.forEach(doc => {
                   const data = doc.data()
-                  // Filter for active menus client-side
-                  if (data.active === true) {
-                    menus.push({ id: doc.id, data })
-                  }
+
+                  menus.push({ id: doc.id, data })
                 })
                 commit('setMenus', menus)
                 commit('setLoading', false)

@@ -13,11 +13,11 @@
       </span>
       <v-chip
         v-if="menu.data.active !== undefined"
-        :color="menu.data.active ? 'success' : 'error'"
+        :color="menu.data.active ? 'success' : 'grey lighten-2'"
         size="x-small"
         variant="flat"
       >
-        {{ menu.data.active ? 'Active' : 'Inactive' }}
+        {{ menu.data.active ? 'Active' : 'Expired' }}
       </v-chip>
     </v-card-title>
 

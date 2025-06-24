@@ -1,6 +1,6 @@
 {
   "name": "preorder",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,12 @@
     "test:unit": "vitest",
     "deploy": "npm run build && firebase deploy --only hosting",
     "deploy:full": "npm run build && firebase deploy",
-    "deploy:preview": "npm run build && firebase hosting:channel:deploy preview"
+    "deploy:preview": "npm run build && firebase hosting:channel:deploy preview",
+    "version:patch": "node scripts/bump-version.js patch",
+    "version:minor": "node scripts/bump-version.js minor",
+    "version:major": "node scripts/bump-version.js major",
+    "build:production": "npm run version:patch && npm run build",
+    "deploy:production": "npm run build:production && firebase deploy --only hosting"
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",
@@ -34,9 +39,7 @@
     "eslint-plugin-vue": "^9.18.0",
     "prettier": "^3.5.3",
     "vite": "^6.3.5",
-    "vite-plugin-pwa": "^1.0.0",
     "vite-plugin-vuetify": "^2.1.1",
-    "vitest": "^3.2.4",
-    "workbox-window": "^7.3.0"
+    "vitest": "^3.2.4"
   }
 }
