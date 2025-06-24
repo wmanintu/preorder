@@ -2,7 +2,7 @@
   <v-container class="fill-height" style="">
     <v-row justify="center" align="center" class="fill-height">
       <v-col cols="12" sm="8" md="6" lg="4">
-        <div class="text-center pa-8">
+        <div class="">
           <!-- Title -->
           <div
             class="text-h4 font-weight-bold text-primary mb-2"
@@ -17,22 +17,19 @@
           </div>
 
           <!-- Login Section -->
-          <v-form
-            ref="loginForm"
-            v-model="formValid"
-            @submit.prevent="handleSignIn"
-          >
+          <v-form ref="loginForm" @submit.prevent="handleSignIn">
             <v-text-field
               v-model="email"
               label="Email"
               type="email"
               variant="outlined"
               density="comfortable"
-              :rules="emailRules"
               :disabled="userLoading"
+              :error-messages="emailError"
               required
               prepend-inner-icon="mdi-email"
-              class="mb-4"
+              class="mb-4 login-input"
+              @input="clearErrors"
             />
 
             <v-text-field
@@ -41,24 +38,23 @@
               :type="showPassword ? 'text' : 'password'"
               variant="outlined"
               density="comfortable"
-              :rules="passwordRules"
               :disabled="userLoading"
+              :error-messages="passwordError"
               required
               prepend-inner-icon="mdi-lock"
               :append-inner-icon="showPassword ? 'mdi-eye' : 'mdi-eye-off'"
               @click:append-inner="showPassword = !showPassword"
-              class="mb-4"
+              @input="clearErrors"
+              class="mb-4 login-input"
             />
 
             <v-btn
               type="submit"
               color="primary"
               :loading="userLoading"
-              :disabled="!formValid || userLoading"
-              size="x-large"
+              :disabled="userLoading"
               block
               class="font-weight-medium mb-4"
-              height="56"
             >
               {{ userLoading ? 'Signing in...' : 'Sign In' }}
             </v-btn>
@@ -99,20 +95,13 @@ export default {
   },
   data() {
     return {
-      formValid: false,
       email: '',
       password: '',
       showPassword: false,
 
-      // Validation rules
-      emailRules: [
-        v => !!v || 'Email is required',
-        v => /.+@.+\..+/.test(v) || 'Email must be valid',
-      ],
-      passwordRules: [
-        v => !!v || 'Password is required',
-        v => (v && v.length >= 6) || 'Password must be at least 6 characters',
-      ],
+      // Validation errors (only shown after submit)
+      emailError: '',
+      passwordError: '',
     }
   },
   computed: {
@@ -132,8 +121,46 @@ export default {
       setUserLoading: 'Users/setLoading',
     }),
 
+    // Clear validation errors when user starts typing
+    clearErrors() {
+      this.emailError = ''
+      this.passwordError = ''
+    },
+
+    // Validate form fields (only called on submit)
+    validateForm() {
+      let isValid = true
+
+      // Clear previous errors
+      this.emailError = ''
+      this.passwordError = ''
+
+      // Email validation
+      if (!this.email) {
+        this.emailError = 'Email is required'
+        isValid = false
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) {
+        this.emailError = 'Email must be valid'
+        isValid = false
+      }
+
+      // Password validation
+      if (!this.password) {
+        this.passwordError = 'Password is required'
+        isValid = false
+      } else if (this.password.length < 6) {
+        this.passwordError = 'Password must be at least 6 characters'
+        isValid = false
+      }
+
+      return isValid
+    },
+
     async handleSignIn() {
-      if (!this.formValid || this.userLoading) return
+      // Validate form only on submit
+      if (!this.validateForm() || this.userLoading) {
+        return
+      }
 
       console.log('=== AUTHENTICATION DEBUG INFO ===')
       console.log('Starting sign in process...')
@@ -141,7 +168,6 @@ export default {
       console.log('Email trimmed:', this.email.trim())
       console.log('Email toLowerCase:', this.email.toLowerCase())
       console.log('Password length:', this.password.length)
-      console.log('Form valid:', this.formValid)
 
       // Check Firebase auth instance
       console.log('Firebase auth instance:', auth)
@@ -251,3 +277,30 @@ export default {
   },
 }
 </script>
+
+<style scoped>
+/* Add spacing between prepend-inner-icon and input text */
+.login-input :deep(.v-field__prepend-inner) {
+  padding-right: 12px;
+}
+
+/* Add spacing between append-inner-icon and input text */
+.login-input :deep(.v-field__append-inner) {
+  padding-left: 12px;
+}
+
+/* Alternative: You can also adjust the input padding */
+.login-input :deep(.v-field__input) {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* Optional: Adjust icon color for better visual hierarchy */
+.login-input :deep(.v-field__prepend-inner .v-icon) {
+  opacity: 0.7;
+}
+
+.login-input :deep(.v-field__append-inner .v-icon) {
+  opacity: 0.7;
+}
+</style>

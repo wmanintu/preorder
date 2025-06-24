@@ -25,9 +25,6 @@
 
       <Footer v-if="showFooter" />
     </template>
-
-    <!-- Service Worker Update Component -->
-    <ServiceWorkerUpdate />
   </v-app>
 </template>
 
@@ -37,11 +34,10 @@ import { auth } from './config/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import Navigation from './components/Navigation/index.vue'
 import Footer from './components/Footer.vue'
-import ServiceWorkerUpdate from './components/ServiceWorkerUpdate.vue'
 import userApi from './api/user.js'
 
 export default {
-  components: { Navigation, Footer, ServiceWorkerUpdate },
+  components: { Navigation, Footer },
   computed: {
     ...mapState('Users', ['user', 'loading']),
     showNav() {
@@ -68,12 +64,21 @@ export default {
     initAuth() {
       this.setUserLoading(true)
 
+      // Failsafe: Clear loading state after 5 seconds to prevent indefinite loading
+      const loadingTimeout = setTimeout(() => {
+        console.warn('⚠️ Auth initialization timeout - clearing loading state')
+        this.setUserLoading(false)
+      }, 5000)
+
       // Single auth state listener
       const unsubscribe = onAuthStateChanged(auth, async user => {
         console.log(
           '🔄 Auth state changed:',
           user ? 'authenticated' : 'not authenticated'
         )
+
+        // Clear the timeout since auth state changed
+        clearTimeout(loadingTimeout)
 
         if (user) {
           console.log('Auth state changed - user data:', {

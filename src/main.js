@@ -11,16 +11,6 @@ import '@mdi/font/css/materialdesignicons.css'
 import Toast from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
 
-// Cache Busting Service (only in production)
-if (!import.meta.env.DEV) {
-  import('@/services/cacheBustingService') // Auto-initializes
-}
-
-// Development cache testing (only loads in dev mode)
-if (import.meta.env.DEV) {
-  import('@/utils/cacheTestUtility')
-}
-
 const app = createApp(App)
 
 app.use(vuetify)

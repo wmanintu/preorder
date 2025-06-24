@@ -176,16 +176,15 @@ const getters = {
   },
 
   MenuOrdersByUser(state, getters, rootState) {
-    return (menuId) => {
+    return menuId => {
       const rawOrders = rootState.Orders.rawOrders || []
-      
+
       // Filter orders for the specific menu and active items only
       const menuOrders = rawOrders.filter(order => {
         const item = state.items.find(item => item.id === order.item_id)
-        return item && 
-               item.menu_id === menuId && 
-               item.active && 
-               order.quantity > 0
+        return (
+          item && item.menu_id === menuId && item.active && order.quantity > 0
+        )
       })
 
       // Group orders by user
@@ -193,34 +192,35 @@ const getters = {
 
       menuOrders.forEach(order => {
         const userId = order.user_id
-        
+
         if (!userOrdersMap.has(userId)) {
           userOrdersMap.set(userId, {
             user_id: userId,
-            user_display_name: order.user?.displayName || 
-                              order.user_display_name || 
-                              'Unknown User',
+            user_display_name:
+              order.user?.displayName ||
+              order.user_display_name ||
+              'Unknown User',
             user_email: order.user?.email || 'unknown@example.com',
             total_quantity: 0,
             total_items: 0,
-            items_ordered: []
+            items_ordered: [],
           })
         }
 
         const userOrder = userOrdersMap.get(userId)
-        
+
         // Find the item details
         const item = state.items.find(item => item.id === order.item_id)
-        
+
         if (item) {
           userOrder.items_ordered.push({
             item_id: order.item_id,
             item_name: item.name,
             quantity: order.quantity,
             order_id: order.id,
-            order_date: order.created_date || order.timestamp
+            order_date: order.created_date || order.timestamp,
           })
-          
+
           userOrder.total_quantity += order.quantity
           userOrder.total_items += 1
         }
@@ -239,14 +239,16 @@ const getters = {
               ? new Date(b.order_date.seconds * 1000)
               : new Date(b.order_date || 0)
             return dateB - dateA
-          })
+          }),
         }))
         .sort((a, b) => {
           // Sort users by total quantity (highest first), then by name
           if (b.total_quantity !== a.total_quantity) {
             return b.total_quantity - a.total_quantity
           }
-          return (a.user_display_name || '').localeCompare(b.user_display_name || '')
+          return (a.user_display_name || '').localeCompare(
+            b.user_display_name || ''
+          )
         })
 
       return usersWithOrders
@@ -415,6 +417,26 @@ const actions = {
       console.error('Error deactivating item and orders:', error)
       throw error
     }
+  },
+
+  // Clear items listeners and state during sign out
+  clearState({ commit, state }) {
+    console.log('Clearing items state and listeners...')
+
+    // Unsubscribe from active listeners
+    if (state.unsubItems) {
+      try {
+        state.unsubItems()
+        console.log('Items listener unsubscribed')
+      } catch (error) {
+        console.error('Error unsubscribing items listener:', error)
+      }
+    }
+
+    // Clear state
+    commit('setItems', [])
+    commit('setLoading', false)
+    commit('setUnsubItems', null)
   },
 }
 

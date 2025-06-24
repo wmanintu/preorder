@@ -46,7 +46,7 @@
 </template>
 
 <script>
-import { formatUnixTimestamp } from '../util/formatDateTime.js'
+import { formatUnixTimestamp } from '../utils/formatDateTime.js'
 export default {
   props: ['menu'],
   methods: {
