@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="pa-2">
     <!-- Loading state -->
     <div v-if="isLoading" class="py-8">
       <v-skeleton-loader

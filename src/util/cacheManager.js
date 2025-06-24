@@ -144,23 +144,151 @@ export class CacheManager {
   }
 
   /**
-   * Check if app version has changed
+   * Check if app version has changed and clear cache if needed
    */
-  checkVersionUpdate() {
+  async checkVersionUpdate() {
     const storedVersion = localStorage.getItem('app-version')
+    const storedBuildTime = localStorage.getItem('app-build-time')
     const currentVersion = this.version
+    const currentBuildTime = import.meta.env.VITE_BUILD_TIME
 
-    if (storedVersion && storedVersion !== currentVersion) {
+    console.log('Version check:', {
+      storedVersion,
+      currentVersion,
+      storedBuildTime,
+      currentBuildTime,
+    })
+
+    // Check if either version or build time has changed
+    const versionChanged = storedVersion && storedVersion !== currentVersion
+    const buildTimeChanged =
+      storedBuildTime && storedBuildTime !== currentBuildTime
+
+    if (versionChanged || buildTimeChanged) {
       console.log(
-        `Version update detected: ${storedVersion} -> ${currentVersion}`
+        `App update detected: ${storedVersion} -> ${currentVersion} (build: ${storedBuildTime} -> ${currentBuildTime})`
       )
+
+      // Aggressively clear ALL caches on version change
+      await this.clearAllCaches()
+
+      // Clear service worker caches specifically
+      await this.clearServiceWorkerCaches()
+
+      // Update stored version and build time
       localStorage.setItem('app-version', currentVersion)
+      localStorage.setItem(
+        'app-build-time',
+        currentBuildTime || Date.now().toString()
+      )
+
+      // Set flag for UI notification
+      localStorage.setItem('version-updated', 'true')
+
+      console.log('Cache cleared due to version/build change')
       return true
     } else if (!storedVersion) {
       localStorage.setItem('app-version', currentVersion)
+      localStorage.setItem(
+        'app-build-time',
+        currentBuildTime || Date.now().toString()
+      )
     }
 
     return false
+  }
+
+  /**
+   * Clear service worker specific caches
+   */
+  async clearServiceWorkerCaches() {
+    try {
+      if ('caches' in window) {
+        const cacheNames = await caches.keys()
+
+        // Target service worker related caches
+        const swCachePatterns = [
+          /workbox/i,
+          /sw-/i,
+          /precache/i,
+          /runtime/i,
+          /preorder/i,
+        ]
+
+        const swCaches = cacheNames.filter(cacheName =>
+          swCachePatterns.some(pattern => pattern.test(cacheName))
+        )
+
+        console.log(
+          `Clearing ${swCaches.length} service worker caches:`,
+          swCaches
+        )
+
+        const deletePromises = swCaches.map(async cacheName => {
+          console.log(`Deleting SW cache: ${cacheName}`)
+          return caches.delete(cacheName)
+        })
+
+        await Promise.all(deletePromises)
+        console.log('Service worker caches cleared successfully')
+
+        return true
+      }
+      return false
+    } catch (error) {
+      console.error('Error clearing service worker caches:', error)
+      return false
+    }
+  }
+  /**
+   * Clear caches from old app versions
+   */
+  async clearOldVersionCaches(oldVersion) {
+    try {
+      if ('caches' in window) {
+        const cacheNames = await caches.keys()
+        console.log('Available caches before cleanup:', cacheNames)
+
+        // Clear ALL caches that might contain old version assets
+        const oldCachePatterns = [
+          /workbox/,
+          /static-assets/,
+          /external-resources/,
+          /preorder/,
+          /sw-/,
+          /precache/,
+          /runtime/,
+          new RegExp(oldVersion.replace(/\./g, '\\.')),
+        ]
+
+        // Actually, let's just clear ALL caches to be safe
+        const cachesToDelete = cacheNames
+
+        console.log(
+          `Clearing ALL ${cachesToDelete.length} caches for version update:`,
+          cachesToDelete
+        )
+
+        const deletePromises = cachesToDelete.map(async cacheName => {
+          console.log(`Deleting cache: ${cacheName}`)
+          try {
+            return await caches.delete(cacheName)
+          } catch (err) {
+            console.warn(`Failed to delete cache ${cacheName}:`, err)
+            return false
+          }
+        })
+
+        await Promise.all(deletePromises)
+        console.log('All caches cleared successfully for version update')
+
+        return true
+      }
+      return false
+    } catch (error) {
+      console.error('Error clearing old version caches:', error)
+      return false
+    }
   }
 
   /**

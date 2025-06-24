@@ -8,201 +8,129 @@
   >
     <div class="d-flex align-center">
       <v-icon class="mr-2">mdi-download</v-icon>
-      <span>A new version is available!</span>
+      <span>New version {{ newVersion }} is available!</span>
     </div>
     <template v-slot:actions>
       <v-btn
         color="white"
         variant="text"
-        @click="refreshApp"
+        @click="acceptUpdate"
         :loading="isUpdating"
       >
-        Update
+        Update Now
       </v-btn>
       <v-btn color="white" variant="text" @click="dismissUpdate"> Later </v-btn>
     </template>
   </v-snackbar>
-
-  <!-- Dev Controls - Commented out for production
-  <div class="service-worker-controls" v-if="showDevControls">
-    <v-btn
-      @click="clearAllCaches"
-      color="warning"
-      variant="outlined"
-      size="small"
-      :loading="isClearingCache"
-    >
-      <v-icon left>mdi-cached</v-icon>
-      Clear Cache
-    </v-btn>
-    <v-btn
-      @click="forceUpdate"
-      color="info"
-      variant="outlined"
-      size="small"
-      class="ml-2"
-      :loading="isUpdating"
-    >
-      <v-icon left>mdi-refresh</v-icon>
-      Force Update
-    </v-btn>
-  </div>
-  -->
 </template>
 
 <script>
 import { useRegisterSW } from 'virtual:pwa-register/vue'
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { cacheBustingService } from '@/services/cacheBustingService'
 
 export default {
   name: 'ServiceWorkerUpdate',
   setup() {
     const isUpdating = ref(false)
-    const isClearingCache = ref(false)
+    const showUpdateAvailable = ref(false)
+    const newVersion = ref('')
 
-    // Show dev controls in development or when localStorage flag is set
-    const showDevControls = computed(() => {
-      return (
-        import.meta.env.DEV || localStorage.getItem('showSWControls') === 'true'
-      )
-    })
-
+    // Service worker registration
     const { needRefresh, updateServiceWorker } = useRegisterSW({
-      onRegistered(r) {
-        console.log('SW Registered: ' + r)
+      onRegistered(registration) {
+        console.log('✅ Service Worker registered')
+
+        // Check for updates every 60 seconds
+        setInterval(() => {
+          registration.update()
+        }, 60000)
       },
+
       onRegisterError(error) {
-        console.log('SW registration error', error)
+        console.error('❌ Service Worker registration error:', error)
       },
+
       onNeedRefresh() {
-        console.log('SW needs refresh - update available')
-        // Dispatch custom event to notify other components
-        window.dispatchEvent(
-          new CustomEvent('swUpdateAvailable', {
-            detail: {
-              type: 'SERVICE_WORKER_UPDATE',
-              timestamp: Date.now(),
-              version: import.meta.env.VITE_APP_VERSION,
-            },
-          })
-        )
+        console.log('🔄 Service Worker update available')
+        showUpdateAvailable.value = true
+        newVersion.value = cacheBustingService.version
+      },
+
+      onOfflineReady() {
+        console.log('📱 App ready to work offline')
       },
     })
 
-    const showUpdateAvailable = computed({
-      get: () => needRefresh.value,
-      set: value => {
-        if (!value) {
-          needRefresh.value = false
-        }
-      },
-    })
+    // Handle cache update events from the cache busting service
+    const handleCacheUpdate = event => {
+      console.log('🔄 Cache update required:', event.detail)
+      showUpdateAvailable.value = true
+      newVersion.value = event.detail.version
+    }
 
-    const refreshApp = async () => {
+    // Accept the update
+    const acceptUpdate = async () => {
       isUpdating.value = true
+
       try {
-        await updateServiceWorker(true)
+        console.log('🔄 Accepting update...')
+
+        // Update service worker first
+        if (needRefresh.value) {
+          await updateServiceWorker(true)
+        }
+
+        // Let cache busting service handle the rest
+        await cacheBustingService.handleUpdate()
+
+        // The service will handle reload, but just in case:
+        setTimeout(() => {
+          window.location.reload()
+        }, 2000)
       } catch (error) {
-        console.error('Error updating service worker:', error)
+        console.error('❌ Error accepting update:', error)
+        // Force reload as fallback
+        window.location.reload()
       } finally {
         isUpdating.value = false
       }
     }
 
+    // Dismiss the update notification
     const dismissUpdate = () => {
       showUpdateAvailable.value = false
+      needRefresh.value = false
     }
 
-    const forceUpdate = async () => {
-      isUpdating.value = true
-      try {
-        // Unregister all service workers
-        if ('serviceWorker' in navigator) {
-          const registrations = await navigator.serviceWorker.getRegistrations()
-          for (let registration of registrations) {
-            await registration.unregister()
-          }
-        }
+    // Set up event listeners
+    onMounted(() => {
+      // Listen for cache update events
+      window.addEventListener('cacheUpdateRequired', handleCacheUpdate)
 
-        // Clear all caches
-        await clearAllCaches()
+      // Register callback with cache busting service
+      cacheBustingService.onUpdate(updateInfo => {
+        showUpdateAvailable.value = true
+        newVersion.value = updateInfo.version
+      })
+    })
 
-        // Force reload
-        window.location.reload()
-      } catch (error) {
-        console.error('Error forcing update:', error)
-        isUpdating.value = false
-      }
-    }
-
-    const clearAllCaches = async () => {
-      isClearingCache.value = true
-      try {
-        if ('caches' in window) {
-          const cacheNames = await caches.keys()
-          const deletePromises = cacheNames.map(cacheName =>
-            caches.delete(cacheName)
-          )
-          await Promise.all(deletePromises)
-
-          // Also clear localStorage and sessionStorage
-          localStorage.clear()
-          sessionStorage.clear()
-
-          console.log('All caches cleared successfully')
-
-          // Show success message (you might want to use your toast system here)
-          alert('Cache cleared successfully! The page will reload.')
-          window.location.reload()
-        }
-      } catch (error) {
-        console.error('Error clearing caches:', error)
-        alert('Error clearing cache. Please try again.')
-      } finally {
-        isClearingCache.value = false
-      }
-    }
-
-    // Add global cache control functions
-    window.clearAppCache = clearAllCaches
-    window.forceAppUpdate = forceUpdate
-
-    // Add console helper
-    console.log('Cache control commands available:')
-    console.log('- window.clearAppCache() - Clear all caches')
-    console.log('- window.forceAppUpdate() - Force app update')
-    console.log(
-      '- localStorage.setItem("showSWControls", "true") - Show dev controls'
-    )
+    // Clean up
+    onUnmounted(() => {
+      window.removeEventListener('cacheUpdateRequired', handleCacheUpdate)
+    })
 
     return {
       showUpdateAvailable,
-      showDevControls,
+      newVersion,
       isUpdating,
-      isClearingCache,
-      refreshApp,
+      acceptUpdate,
       dismissUpdate,
-      forceUpdate,
-      clearAllCaches,
     }
   },
 }
 </script>
 
 <style scoped>
-.service-worker-controls {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  z-index: 1000;
-  display: flex;
-  gap: 8px;
-}
-
-@media (max-width: 600px) {
-  .service-worker-controls {
-    bottom: 80px;
-    right: 10px;
-  }
-}
+/* Clean, minimal styling */
 </style>

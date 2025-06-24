@@ -3,6 +3,7 @@
     <v-tabs v-model="activeTab" align-tabs="start" color="primary">
       <v-tab value="your-menu"> Your menu </v-tab>
       <v-tab value="order-summary"> Order Summary </v-tab>
+      <v-tab value="user-orders"> Customer Orders </v-tab>
     </v-tabs>
 
     <v-tabs-window v-model="activeTab" class="mt-4">
@@ -17,6 +18,9 @@
       <v-tabs-window-item value="order-summary">
         <OrderSummaryTab :menu-id="menuId" />
       </v-tabs-window-item>
+      <v-tabs-window-item value="user-orders">
+        <UserOrdersTab :menu-id="menuId" />
+      </v-tabs-window-item>
     </v-tabs-window>
   </div>
 </template>
@@ -24,6 +28,7 @@
 <script>
 import YourMenuTab from './YourMenuTab.vue'
 import OrderSummaryTab from './OrderSummaryTab.vue'
+import UserOrdersTab from './UserOrdersTab.vue'
 
 export default {
   name: 'MenuContent',
@@ -31,6 +36,7 @@ export default {
   components: {
     YourMenuTab,
     OrderSummaryTab,
+    UserOrdersTab,
   },
 
   data() {
