@@ -45,7 +45,7 @@
 
       <!-- Summary Footer -->
 
-      <div class="d-flex justify-space-between align-center">
+      <!-- <div class="d-flex justify-space-between align-center">
         <div>
           <h4 class="text-h6 font-weight-bold mb-1">Order Summary</h4>
           <p class="text-body-2 mb-0">
@@ -58,7 +58,7 @@
           </div>
           <div class="text-body-2">Total quantity</div>
         </div>
-      </div>
+      </div> -->
     </div>
   </div>
 </template>

@@ -70,7 +70,7 @@ if (!self.define) {
 define(['./workbox-0b979b18'], (function (workbox) { 'use strict';
 
   workbox.setCacheNameDetails({
-    prefix: "preorder-v0.1.5"
+    prefix: "preorder-v0.1.6"
   });
   self.skipWaiting();
   workbox.clientsClaim();
@@ -85,21 +85,21 @@ define(['./workbox-0b979b18'], (function (workbox) { 'use strict';
     "revision": "3ca0b8505b4bec776b69afdba2768812"
   }, {
     "url": "index.html",
-    "revision": "0.lin921fv338"
+    "revision": "0.37jss4djd1o"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html"), {
     allowlist: [/^\/$/]
   }));
   workbox.registerRoute(/^https:\/\/.*/, new workbox.CacheFirst({
-    "cacheName": "external-resources-v0.1.5",
+    "cacheName": "external-resources-v0.1.6",
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 50,
       maxAgeSeconds: 2592000
     })]
   }), 'GET');
   workbox.registerRoute(/\.(png|jpg|jpeg|svg|gif|js|css|woff|woff2|ttf|eot)$/, new workbox.StaleWhileRevalidate({
-    "cacheName": "static-assets-v0.1.5",
+    "cacheName": "static-assets-v0.1.6",
     plugins: [{
       cacheKeyWillBeUsed: async ({
         request

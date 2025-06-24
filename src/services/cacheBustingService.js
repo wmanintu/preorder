@@ -15,6 +15,7 @@ class CacheBustingService {
     this.isProcessingUpdate = false
     this.checkInterval = null
     this.updateCallbacks = []
+    this.isDevelopment = import.meta.env.DEV
 
     // Storage keys
     this.STORAGE_KEYS = {
@@ -37,6 +38,12 @@ class CacheBustingService {
    * Initialize the cache busting service
    */
   init() {
+    // Skip cache busting in development mode
+    if (this.isDevelopment) {
+      console.log(`🔄 Cache Busting Service: Skipping in development mode`)
+      return
+    }
+
     console.log(`🔄 Cache Busting Service initialized`)
     console.log(`   Version: ${this.version}`)
     console.log(`   Build: ${this.buildTime}`)

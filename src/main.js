@@ -3,29 +3,23 @@ import App from './App.vue'
 import router from './config/router'
 import store from './store'
 
-// Vuetify
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
-import 'vuetify/styles'
+// Use optimized Vuetify plugin
+import vuetify from './plugins/vuetify'
 import '@mdi/font/css/materialdesignicons.css'
 
 // Toast notifications
 import Toast from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
 
-// Cache Busting Service
-import '@/services/cacheBustingService' // Auto-initializes
+// Cache Busting Service (only in production)
+if (!import.meta.env.DEV) {
+  import('@/services/cacheBustingService') // Auto-initializes
+}
 
 // Development cache testing (only loads in dev mode)
 if (import.meta.env.DEV) {
   import('@/utils/cacheTestUtility')
 }
-
-const vuetify = createVuetify({
-  components,
-  directives,
-})
 
 const app = createApp(App)
 
