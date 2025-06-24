@@ -27,15 +27,15 @@
 
 <script>
 import { ref } from 'vue'
-import { auth } from '@/config/firebase'
-import { signOut } from 'firebase/auth'
+import { performCleanSignOut } from '@/utils/firebaseCleanup'
+
 export default {
   setup() {
     const signOutLoading = ref(false)
 
-    // Handle sign out - Simple approach
-    const handleSignOut = () => {
-      console.log('Sign out clicked - immediate redirect')
+    // Enhanced sign out with proper Firebase cleanup
+    const handleSignOut = async () => {
+      console.log('🚪 Sign out clicked - starting enhanced logout process')
 
       if (signOutLoading.value) {
         return
@@ -43,14 +43,57 @@ export default {
 
       signOutLoading.value = true
 
-      // Try to sign out in background, but don't wait
-      signOut(auth).catch(error => {
-        console.error('Background signOut error:', error)
-      })
+      try {
+        // Use the enhanced cleanup utility
+        const success = await performCleanSignOut(window.$store)
 
-      // Immediately redirect
-      console.log('Redirecting immediately...')
-      window.location.href = '/'
+        if (success) {
+          console.log('✅ Clean sign out successful - redirecting...')
+        } else {
+          console.warn('⚠️ Sign out completed with warnings - redirecting...')
+        }
+
+        // Wait a moment for cleanup to complete
+        await new Promise(resolve => setTimeout(resolve, 300))
+
+        // Navigate to login
+        console.log('🔄 Redirecting to login...')
+
+        if (window.$router) {
+          try {
+            await window.$router.push('/')
+          } catch (routerError) {
+            console.log(
+              'Router navigation failed, using location:',
+              routerError
+            )
+            window.location.href = '/'
+          }
+        } else {
+          window.location.href = '/'
+        }
+      } catch (error) {
+        console.error('❌ Sign out error:', error)
+
+        // Reset loading state
+        signOutLoading.value = false
+
+        // Force redirect after cleanup attempt
+        console.log('🔄 Forcing redirect after error...')
+
+        // Clear what we can
+        try {
+          localStorage.clear()
+          sessionStorage.clear()
+        } catch (e) {
+          console.log('Could not clear storage:', e)
+        }
+
+        // Force redirect
+        setTimeout(() => {
+          window.location.href = '/'
+        }, 1000)
+      }
     }
 
     return {

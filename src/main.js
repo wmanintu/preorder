@@ -3,21 +3,13 @@ import App from './App.vue'
 import router from './config/router'
 import store from './store'
 
-// Vuetify
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
-import 'vuetify/styles'
+// Use optimized Vuetify plugin
+import vuetify from './plugins/vuetify'
 import '@mdi/font/css/materialdesignicons.css'
 
 // Toast notifications
 import Toast from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
-
-const vuetify = createVuetify({
-  components,
-  directives,
-})
 
 const app = createApp(App)
 

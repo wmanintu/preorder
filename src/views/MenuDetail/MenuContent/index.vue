@@ -1,151 +1,76 @@
 <template>
   <div>
-    <!-- Loading state -->
-    <div v-if="itemsLoading" class="py-8">
-      <v-skeleton-loader
-        type="heading, list-item-two-line, heading, list-item-two-line"
-      />
-    </div>
+    <v-tabs v-model="activeTab" align-tabs="start" color="primary">
+      <v-tab value="your-menu"> Your menu </v-tab>
+      <v-tab value="order-summary"> Order Summary </v-tab>
+      <v-tab value="user-orders"> Customer Orders </v-tab>
+    </v-tabs>
 
-    <!-- Empty state when no items -->
-    <div v-else-if="UserMenuItems.length === 0" class="text-center py-12">
-      <v-icon size="120" color="medium-emphasis" class="mb-6"
-        >mdi-food-off</v-icon
-      >
-      <h3 class="text-h5 mb-4 text-medium-emphasis">No items found</h3>
-      <p class="text-body-1 text-medium-emphasis mb-6">
-        This menu doesn't have any items yet. Add some items to get started!
-      </p>
-
-      <!-- Add Item Input for empty state -->
-      <div class="max-width-600 mx-auto">
-        <InputAddItem
-          v-if="currentUser"
+    <v-tabs-window v-model="activeTab" class="mt-4">
+      <v-tabs-window-item value="your-menu">
+        <YourMenuTab
           :menu-id="menuId"
           @item-created="onItemCreated"
+          @quantity-changed="onQuantityChanged"
+          @quantity-error="onQuantityError"
         />
-        <v-alert v-else type="info" variant="tonal" class="text-start">
-          Please log in to add items to this menu.
-        </v-alert>
-      </div>
-    </div>
-
-    <!-- Items content when data is available -->
-    <div v-else>
-      <!-- Add Item Input -->
-      <InputAddItem
-        v-if="currentUser"
-        :menu-id="menuId"
-        @item-created="onItemCreated"
-        class="mb-6"
-      />
-
-      <!-- Items display -->
-      <Item
-        v-for="(item, index) in UserMenuItems"
-        :key="item.id"
-        :item="item"
-        :menu-id="menuId"
-        :current-user="currentUser"
-      />
-    </div>
+      </v-tabs-window-item>
+      <v-tabs-window-item value="order-summary">
+        <OrderSummaryTab :menu-id="menuId" />
+      </v-tabs-window-item>
+      <v-tabs-window-item value="user-orders">
+        <UserOrdersTab :menu-id="menuId" />
+      </v-tabs-window-item>
+    </v-tabs-window>
   </div>
 </template>
 
 <script>
-import { mapState, mapActions, mapGetters } from 'vuex'
-import QuantityControls from '@/components/QuantityControls.vue'
-import InputAddItem from './InputAddItem.vue'
-import Item from './Item.vue'
+import YourMenuTab from './YourMenuTab.vue'
+import OrderSummaryTab from './OrderSummaryTab.vue'
+import UserOrdersTab from './UserOrdersTab.vue'
 
 export default {
   name: 'MenuContent',
 
   components: {
-    QuantityControls,
-    InputAddItem,
-    Item,
+    YourMenuTab,
+    OrderSummaryTab,
+    UserOrdersTab,
   },
 
-  computed: {
-    ...mapState('Items', ['items']),
-    ...mapState('Orders', ['orders']),
-    ...mapState('Users', ['user', 'userLoading']),
-    ...mapGetters('Items', ['UserMenuItems']),
-    ...mapGetters('Items', { itemsLoading: 'isLoading' }),
-    ...mapGetters('Orders', { ordersLoading: 'isLoading' }),
-
-    menuId() {
-      return this.$route.params.id
-    },
-
-    currentUser() {
-      return this.user
-    },
-
-    isLoading() {
-      return this.itemsLoading || this.userLoading
-    },
-  },
-
-  created() {
-    // Fetch items and orders for this menu when component is created
-    if (this.menuId) {
-      this.setItemsListener(this.menuId)
-      this.getOrders(this.menuId)
+  data() {
+    return {
+      activeTab: 'your-menu',
     }
   },
 
-  beforeUnmount() {
-    // Clean up listeners when component is unmounted
-    this.unsubItemsListener()
-    this.unsubOrdersListener()
-  },
-  methods: {
-    ...mapActions({
-      setItemsListener: 'Items/setItemsListener',
-      unsubItemsListener: 'Items/unsubItemsListener',
-      getOrders: 'Orders/getOrders',
-      unsubOrdersListener: 'Orders/unsubOrdersListener',
-    }),
-
-    getItemName(itemId) {
-      const item = this.items.find(item => item.id === itemId)
-      return item ? item.name || item.item_name : 'Unknown Item'
+  computed: {
+    menuId() {
+      return this.$route.params.id
     },
+  },
 
+  methods: {
     onQuantityChanged(event) {
-      // Handle quantity change event from QuantityControls component
+      // Handle quantity change event from YourMenuTab component
       console.log('Quantity changed:', event)
-
-      // You can add additional logic here if needed
-      // For example, showing a success message, updating local state, etc.
+      // Add any parent-level logic here if needed
     },
 
     onQuantityError(event) {
-      // Handle errors from QuantityControls component
+      // Handle errors from YourMenuTab component
       console.error('Quantity operation failed:', event)
-
-      // You could show a toast notification here
-      // this.$toast.error(`Failed to ${event.operation} quantity: ${event.error}`)
+      // Add error handling logic here if needed
     },
 
     onItemCreated(event) {
-      // Handle successful item creation
+      // Handle successful item creation from YourMenuTab component
       console.log('Item created:', event)
-
-      // You could show a success toast notification here
-      // this.$toast.success(`${event.itemName} has been added to the menu!`)
-
-      // The items listener will automatically update the list
-      // so no manual refresh is needed
+      // Add any parent-level logic here if needed
     },
   },
 }
 </script>
 
-<style scoped>
-.max-width-600 {
-  max-width: 600px;
-}
-</style>
+<style scoped></style>

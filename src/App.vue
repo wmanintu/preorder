@@ -34,6 +34,7 @@ import { auth } from './config/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import Navigation from './components/Navigation/index.vue'
 import Footer from './components/Footer.vue'
+// import { registerPWA, updateApp as updatePWAApp } from './utils/pwa.js'
 import userApi from './api/user.js'
 
 export default {
@@ -64,12 +65,21 @@ export default {
     initAuth() {
       this.setUserLoading(true)
 
+      // Failsafe: Clear loading state after 5 seconds to prevent indefinite loading
+      const loadingTimeout = setTimeout(() => {
+        console.warn('⚠️ Auth initialization timeout - clearing loading state')
+        this.setUserLoading(false)
+      }, 5000)
+
       // Single auth state listener
       const unsubscribe = onAuthStateChanged(auth, async user => {
         console.log(
           '🔄 Auth state changed:',
           user ? 'authenticated' : 'not authenticated'
         )
+
+        // Clear the timeout since auth state changed
+        clearTimeout(loadingTimeout)
 
         if (user) {
           console.log('Auth state changed - user data:', {
@@ -122,5 +132,5 @@ export default {
 </script>
 
 <style scoped>
-/* You can add custom styles here if needed */
+/* Custom styles if needed */
 </style>

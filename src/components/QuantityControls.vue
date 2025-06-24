@@ -12,31 +12,57 @@
 
     <!-- Quantity controls when not loading -->
     <template v-else>
-      <v-btn
-        icon="mdi-minus"
-        size="small"
-        variant="outlined"
-        :disabled="quantity === 0 || loading"
-        :loading="loading && operation === 'decrement'"
-        @click="handleDecrement"
-      />
+      <!-- Menu Inactive Overlay -->
+      <div v-if="!isMenuActive" class="position-relative">
+        <v-tooltip location="top">
+          <template v-slot:activator="{ props }">
+            <div v-bind="props" class="disabled-controls">
+              <v-btn
+                icon="mdi-minus"
+                size="small"
+                variant="outlined"
+                disabled
+              />
 
-      <div class="mx-3 mt-2" :class="{ 'loading-pulse': loading }">
-        <span
-          class="text-h2"
-          :class="{ 'text-success': displayQuantity > 0 }"
-          >{{ displayQuantity }}</span
-        >
+              <div class="mx-3 mt-2">
+                <span class="text-h2 text-disabled">{{ displayQuantity }}</span>
+              </div>
+
+              <v-btn icon="mdi-plus" size="small" variant="outlined" disabled />
+            </div>
+          </template>
+          <span>Menu is inactive - orders cannot be modified</span>
+        </v-tooltip>
       </div>
 
-      <v-btn
-        icon="mdi-plus"
-        size="small"
-        variant="outlined"
-        :disabled="loading"
-        :loading="loading && operation === 'increment'"
-        @click="handleIncrement"
-      />
+      <!-- Active Menu Controls -->
+      <template v-else>
+        <v-btn
+          icon="mdi-minus"
+          size="small"
+          variant="outlined"
+          :disabled="quantity === 0 || loading"
+          :loading="loading && operation === 'decrement'"
+          @click="handleDecrement"
+        />
+
+        <div class="mx-3 mt-2" :class="{ 'loading-pulse': loading }">
+          <span
+            class="text-h2"
+            :class="{ 'text-success': displayQuantity > 0 }"
+            >{{ displayQuantity }}</span
+          >
+        </div>
+
+        <v-btn
+          icon="mdi-plus"
+          size="small"
+          variant="outlined"
+          :disabled="loading"
+          :loading="loading && operation === 'increment'"
+          @click="handleIncrement"
+        />
+      </template>
     </template>
   </div>
 </template>
@@ -103,6 +129,7 @@ export default {
   computed: {
     ...mapGetters('Orders', ['getOrderIdByUserAndItem']),
     ...mapGetters('Orders', { ordersLoading: 'isLoading' }),
+    ...mapGetters('Menus', ['getMenu', 'isMenuActive']),
 
     orderId() {
       return this.getOrderIdByUserAndItem(this.userId, this.itemId)
@@ -113,6 +140,10 @@ export default {
       return this.optimisticQuantity !== null
         ? this.optimisticQuantity
         : this.quantity
+    },
+
+    currentMenu() {
+      return this.getMenu
     },
   },
 
@@ -134,7 +165,7 @@ export default {
     },
 
     async handleIncrement() {
-      if (this.disabled || this.loading) return
+      if (this.disabled || this.loading || !this.isMenuActive) return
 
       this.loading = true
       this.operation = 'increment'
@@ -186,7 +217,13 @@ export default {
     },
 
     async handleDecrement() {
-      if (this.disabled || this.loading || this.quantity === 0) return
+      if (
+        this.disabled ||
+        this.loading ||
+        this.quantity === 0 ||
+        !this.isMenuActive
+      )
+        return
 
       this.loading = true
       this.operation = 'decrement'
@@ -242,5 +279,22 @@ export default {
   100% {
     opacity: 1;
   }
+}
+
+.loading-pulse {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.text-disabled {
+  opacity: 0.6;
+  color: rgb(var(--v-theme-on-surface)) !important;
+}
+
+.disabled-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  opacity: 0.5;
+  pointer-events: none;
 }
 </style>

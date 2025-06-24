@@ -2,7 +2,7 @@
   <v-container class="fill-height">
     <v-row justify="center" align="center" class="fill-height">
       <v-col cols="12" sm="8" md="6" lg="4">
-        <div class="text-center pa-8">
+        <div>
           <!-- Title -->
           <div
             class="text-h4 font-weight-bold text-primary mb-2"
@@ -20,22 +20,19 @@
           </div>
 
           <!-- Registration Form -->
-          <v-form
-            ref="registerForm"
-            v-model="formValid"
-            @submit.prevent="handleSignUp"
-          >
+          <v-form ref="registerForm" @submit.prevent="handleSignUp">
             <v-text-field
               v-model="displayName"
               label="Display Name"
               type="text"
               variant="outlined"
               density="comfortable"
-              :rules="displayNameRules"
               :disabled="userLoading"
+              :error-messages="displayNameError"
               required
               prepend-inner-icon="mdi-account"
-              class="mb-4"
+              class="mb-4 register-input"
+              @input="clearErrors"
             />
 
             <v-text-field
@@ -44,11 +41,12 @@
               type="email"
               variant="outlined"
               density="comfortable"
-              :rules="emailRules"
               :disabled="userLoading"
+              :error-messages="emailError"
               required
               prepend-inner-icon="mdi-email"
-              class="mb-4"
+              class="mb-4 register-input"
+              @input="clearErrors"
             />
 
             <v-text-field
@@ -57,13 +55,14 @@
               :type="showPassword ? 'text' : 'password'"
               variant="outlined"
               density="comfortable"
-              :rules="passwordRules"
               :disabled="userLoading"
+              :error-messages="passwordError"
               required
               prepend-inner-icon="mdi-lock"
               :append-inner-icon="showPassword ? 'mdi-eye' : 'mdi-eye-off'"
               @click:append-inner="showPassword = !showPassword"
-              class="mb-4"
+              @input="clearErrors"
+              class="mb-4 register-input"
             />
 
             <v-text-field
@@ -72,26 +71,25 @@
               :type="showConfirmPassword ? 'text' : 'password'"
               variant="outlined"
               density="comfortable"
-              :rules="confirmPasswordRules"
               :disabled="userLoading"
+              :error-messages="confirmPasswordError"
               required
               prepend-inner-icon="mdi-lock-check"
               :append-inner-icon="
                 showConfirmPassword ? 'mdi-eye' : 'mdi-eye-off'
               "
               @click:append-inner="showConfirmPassword = !showConfirmPassword"
-              class="mb-4"
+              @input="clearErrors"
+              class="mb-4 register-input"
             />
 
             <v-btn
               type="submit"
               color="primary"
               :loading="userLoading"
-              :disabled="!formValid || userLoading"
-              size="x-large"
+              :disabled="userLoading"
               block
-              class="font-weight-medium mb-4"
-              height="56"
+              class="mb-4"
             >
               {{ userLoading ? 'Creating Account...' : 'Sign Up' }}
             </v-btn>
@@ -132,7 +130,6 @@ export default {
   },
   data() {
     return {
-      formValid: false,
       displayName: '',
       email: '',
       password: '',
@@ -140,29 +137,11 @@ export default {
       showPassword: false,
       showConfirmPassword: false,
 
-      // Validation rules
-      displayNameRules: [
-        v => !!v || 'Display name is required',
-        v =>
-          (v && v.length >= 2) || 'Display name must be at least 2 characters',
-        v =>
-          (v && v.length <= 50) ||
-          'Display name must be less than 50 characters',
-      ],
-      emailRules: [
-        v => !!v || 'Email is required',
-        v => /.+@.+\..+/.test(v) || 'Email must be valid',
-      ],
-      passwordRules: [
-        v => !!v || 'Password is required',
-        v => (v && v.length >= 6) || 'Password must be at least 6 characters',
-        v =>
-          (v && v.length <= 128) || 'Password must be less than 128 characters',
-      ],
-      confirmPasswordRules: [
-        v => !!v || 'Please confirm your password',
-        v => v === this.password || 'Passwords do not match',
-      ],
+      // Validation errors (only shown after submit)
+      displayNameError: '',
+      emailError: '',
+      passwordError: '',
+      confirmPasswordError: '',
     }
   },
   computed: {
@@ -182,8 +161,74 @@ export default {
       setUserLoading: 'Users/setLoading',
     }),
 
+    // Clear validation errors when user starts typing
+    clearErrors() {
+      this.displayNameError = ''
+      this.emailError = ''
+      this.passwordError = ''
+      this.confirmPasswordError = ''
+    },
+
+    // Validate form fields (only called on submit)
+    validateForm() {
+      let isValid = true
+
+      // Clear previous errors
+      this.displayNameError = ''
+      this.emailError = ''
+      this.passwordError = ''
+      this.confirmPasswordError = ''
+
+      // Display name validation
+      if (!this.displayName) {
+        this.displayNameError = 'Display name is required'
+        isValid = false
+      } else if (this.displayName.length < 2) {
+        this.displayNameError = 'Display name must be at least 2 characters'
+        isValid = false
+      } else if (this.displayName.length > 50) {
+        this.displayNameError = 'Display name must be less than 50 characters'
+        isValid = false
+      }
+
+      // Email validation
+      if (!this.email) {
+        this.emailError = 'Email is required'
+        isValid = false
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) {
+        this.emailError = 'Email must be valid'
+        isValid = false
+      }
+
+      // Password validation
+      if (!this.password) {
+        this.passwordError = 'Password is required'
+        isValid = false
+      } else if (this.password.length < 6) {
+        this.passwordError = 'Password must be at least 6 characters'
+        isValid = false
+      } else if (this.password.length > 128) {
+        this.passwordError = 'Password must be less than 128 characters'
+        isValid = false
+      }
+
+      // Confirm password validation
+      if (!this.confirmPassword) {
+        this.confirmPasswordError = 'Please confirm your password'
+        isValid = false
+      } else if (this.confirmPassword !== this.password) {
+        this.confirmPasswordError = 'Passwords do not match'
+        isValid = false
+      }
+
+      return isValid
+    },
+
     async handleSignUp() {
-      if (!this.formValid || this.userLoading) return
+      // Validate form only on submit
+      if (!this.validateForm() || this.userLoading) {
+        return
+      }
 
       console.log('=== REGISTRATION DEBUG INFO ===')
       console.log('Starting registration process...')
@@ -305,3 +350,30 @@ export default {
   },
 }
 </script>
+
+<style scoped>
+/* Add spacing between prepend-inner-icon and input text */
+.register-input :deep(.v-field__prepend-inner) {
+  padding-right: 12px;
+}
+
+/* Add spacing between append-inner-icon and input text */
+.register-input :deep(.v-field__append-inner) {
+  padding-left: 12px;
+}
+
+/* Adjust input padding for balanced spacing */
+.register-input :deep(.v-field__input) {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* Adjust icon color for better visual hierarchy */
+.register-input :deep(.v-field__prepend-inner .v-icon) {
+  opacity: 0.7;
+}
+
+.register-input :deep(.v-field__append-inner .v-icon) {
+  opacity: 0.7;
+}
+</style>

@@ -502,6 +502,25 @@ const actions = {
     }
     commit('clearItemsState')
   },
+
+  // Clear orders listeners and state during sign out
+  clearState({ commit, state, dispatch }) {
+    console.log('Clearing orders state and listeners...')
+
+    // Use existing unsubscribe actions
+    try {
+      dispatch('unsubOrdersListener')
+    } catch (error) {
+      console.error('Error unsubscribing orders listeners:', error)
+    }
+
+    // Clear state
+    commit('setOrders', [])
+    commit('setOrder', {})
+    commit('setItemsState', [])
+    commit('setUnsubOrdersListener', null)
+    commit('setUnsubOrdersItemListener', null)
+  },
 }
 
 const mutations = {

@@ -22,6 +22,12 @@ const actions = {
   setLoading({ commit }, flag) {
     commit('setLoading', flag)
   },
+  // Clear user state during sign out
+  clearUser({ commit }) {
+    console.log('Clearing user state...')
+    commit('setUser', null)
+    commit('setLoading', false)
+  },
 }
 
 // mutations

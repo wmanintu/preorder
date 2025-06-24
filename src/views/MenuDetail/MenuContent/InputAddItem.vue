@@ -1,5 +1,17 @@
 <template>
   <div>
+    <!-- Menu Inactive Warning -->
+    <v-alert
+      v-if="!isMenuActive"
+      type="warning"
+      variant="tonal"
+      title="Menu Expired"
+      icon="$warning"
+      class="mb-6"
+    >
+      This menu is currently expired. Items cannot be added or modified.
+    </v-alert>
+
     <v-form
       ref="form"
       v-model="formValid"
@@ -11,39 +23,31 @@
         label="Add new item"
         variant="outlined"
         density="comfortable"
-        :disabled="isLoading"
+        :disabled="isLoading || !isMenuActive"
         :error-messages="inputErrorMessage"
         required
-        placeholder="Enter item name..."
+        :placeholder="
+          isMenuActive
+            ? 'Enter item name...'
+            : 'Menu is inactive - cannot add items'
+        "
       >
         <template #append>
           <v-btn
             type="submit"
             :loading="isLoading"
-            :disabled="isLoading"
+            :disabled="isLoading || !isMenuActive"
             icon="mdi-plus"
             @click="handleSubmit"
           />
         </template>
       </v-text-field>
     </v-form>
-
-    <!-- Success Messages -->
-    <v-alert
-      v-if="successMessage"
-      type="success"
-      variant="tonal"
-      closable
-      class="mb-3"
-      @click:close="successMessage = ''"
-    >
-      {{ successMessage }}
-    </v-alert>
   </div>
 </template>
 
 <script>
-import { mapActions, mapState } from 'vuex'
+import { mapActions, mapState, mapGetters } from 'vuex'
 
 export default {
   name: 'InputAddItem',
@@ -70,9 +74,14 @@ export default {
 
   computed: {
     ...mapState('Users', ['user']),
+    ...mapGetters('Menus', ['getMenu', 'isMenuActive']),
 
     currentUser() {
       return this.user
+    },
+
+    currentMenu() {
+      return this.getMenu
     },
   },
 
@@ -80,7 +89,13 @@ export default {
     ...mapActions('Items', ['createItem']),
 
     async handleSubmit() {
-      if (this.isLoading) return
+      if (this.isLoading || !this.isMenuActive) return
+
+      // Check menu is still active before proceeding
+      if (!this.isMenuActive) {
+        this.inputErrorMessage = 'Cannot add items to an inactive menu'
+        return
+      }
 
       // Manual validation
       const name = this.formData.name.trim()

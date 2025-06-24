@@ -56,15 +56,30 @@ export default {
         active: data.active !== undefined ? data.active : true,
         updated_by: data.updated_by,
         updated_date: serverTimestamp(),
-        // Keep legacy fields for backward compatibility
-        name: data.title || '',
-        desc: data.description || '', // Ensure legacy desc is never undefined
       }
 
       await updateDoc(menuRef, menuData)
       return { success: true, id: menuId }
     } catch (error) {
       console.error('Error updating menu:', error)
+      throw error
+    }
+  },
+  async updateMenuStatus(menuId, data) {
+    try {
+      const menuRef = doc(db, 'menus', menuId)
+
+      // Only update status-related fields, don't touch title/description
+      const statusData = {
+        active: data.active !== undefined ? data.active : true,
+        updated_by: data.updated_by,
+        updated_date: serverTimestamp(),
+      }
+
+      await updateDoc(menuRef, statusData)
+      return { success: true, id: menuId }
+    } catch (error) {
+      console.error('Error updating menu status:', error)
       throw error
     }
   },
