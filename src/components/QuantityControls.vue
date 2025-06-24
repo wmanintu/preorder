@@ -129,7 +129,7 @@ export default {
   computed: {
     ...mapGetters('Orders', ['getOrderIdByUserAndItem']),
     ...mapGetters('Orders', { ordersLoading: 'isLoading' }),
-    ...mapGetters('Menus', ['getMenu']),
+    ...mapGetters('Menus', ['getMenu', 'isMenuActive']),
 
     orderId() {
       return this.getOrderIdByUserAndItem(this.userId, this.itemId)
@@ -144,11 +144,6 @@ export default {
 
     currentMenu() {
       return this.getMenu
-    },
-
-    isMenuActive() {
-      // Check if current menu is active
-      return this.currentMenu?.data?.active === true
     },
   },
 

@@ -34,6 +34,9 @@ const getters = {
   isMenuLoading(state) {
     return state.menuLoading
   },
+  isMenuActive(state) {
+    return state.menu?.data?.active === true
+  },
 }
 
 // actions
@@ -259,6 +262,118 @@ const actions = {
       return result
     } catch (error) {
       console.error('Error updating menu:', error)
+      throw error
+    }
+  },
+
+  async deactivateMenu({ commit, rootGetters }, menuId) {
+    try {
+      // Get current user for updated_by field
+      const currentUser = rootGetters['Users/getUser']
+      console.log('Store: Current user from rootGetters:', currentUser)
+
+      if (!currentUser) {
+        console.error('Store: No user found in rootGetters')
+        throw new Error('User must be authenticated to deactivate a menu')
+      }
+
+      // Prepare deactivation data - only update active status and update info
+      const deactivationData = {
+        active: false,
+        updated_date: new Date(),
+        updated_by: currentUser.uid,
+      }
+
+      console.log('Store: Deactivating menu with data:', deactivationData)
+
+      // Use the menu API to update only status fields
+      const result = await menuApi.updateMenuStatus(menuId, deactivationData)
+      console.log('Store: Response from API deactivateMenu:', result)
+
+      // Check if the response is an error object
+      if (result instanceof Error) {
+        throw result
+      }
+
+      // Log the menu deactivation
+      if (result && result.success) {
+        console.log('Store: Menu deactivated successfully with ID:', menuId)
+        try {
+          await logApi.createLog({
+            action_type: 'menu_deactivated',
+            details: {
+              menu_id: menuId,
+            },
+            user_id: currentUser.uid,
+          })
+        } catch (logError) {
+          console.error('Failed to log menu deactivation:', logError)
+          // Don't throw here as the menu was deactivated successfully
+        }
+      } else {
+        console.error('Store: Invalid result received:', result)
+        throw new Error('Invalid response from deactivation')
+      }
+
+      return result
+    } catch (error) {
+      console.error('Error deactivating menu:', error)
+      throw error
+    }
+  },
+
+  async reactivateMenu({ commit, rootGetters }, menuId) {
+    try {
+      // Get current user for updated_by field
+      const currentUser = rootGetters['Users/getUser']
+      console.log('Store: Current user from rootGetters:', currentUser)
+
+      if (!currentUser) {
+        console.error('Store: No user found in rootGetters')
+        throw new Error('User must be authenticated to reactivate a menu')
+      }
+
+      // Prepare reactivation data - update active status and update info
+      const reactivationData = {
+        active: true,
+        updated_date: new Date(),
+        updated_by: currentUser.uid,
+      }
+
+      console.log('Store: Reactivating menu with data:', reactivationData)
+
+      // Use the menu API to update only status fields
+      const result = await menuApi.updateMenuStatus(menuId, reactivationData)
+      console.log('Store: Response from API reactivateMenu:', result)
+
+      // Check if the response is an error object
+      if (result instanceof Error) {
+        throw result
+      }
+
+      // Log the menu reactivation
+      if (result && result.success) {
+        console.log('Store: Menu reactivated successfully with ID:', menuId)
+        try {
+          await logApi.createLog({
+            action_type: 'menu_reactivated',
+            details: {
+              menu_id: menuId,
+            },
+            user_id: currentUser.uid,
+          })
+        } catch (logError) {
+          console.error('Failed to log menu reactivation:', logError)
+          // Don't throw here as the menu was reactivated successfully
+        }
+      } else {
+        console.error('Store: Invalid result received:', result)
+        throw new Error('Invalid response from reactivation')
+      }
+
+      return result
+    } catch (error) {
+      console.error('Error reactivating menu:', error)
       throw error
     }
   },

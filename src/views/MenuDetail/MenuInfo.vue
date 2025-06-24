@@ -3,16 +3,11 @@
     <!-- Skeleton loading for menu info -->
     <div v-if="menuLoading" class="d-flex justify-between align-start mb-4">
       <div class="flex-grow-1">
-        <v-skeleton-loader
-          type="heading"
-          height="60"
-          width="60%"
-          class="mb-4"
-        />
+        <v-skeleton-loader type="heading" height="60" width="60%" />
 
-        <v-skeleton-loader type="paragraph@1" class="mb-4" />
+        <v-skeleton-loader type="paragraph@1" />
 
-        <v-skeleton-loader type="text" width="180" class="mb-0" />
+        <v-skeleton-loader type="text" width="180" />
       </div>
     </div>
 
@@ -20,6 +15,12 @@
     <div v-else class="d-flex justify-between align-start mb-4">
       <!-- View Mode -->
       <div v-if="!editMode" class="flex-grow-1">
+        <v-chip v-if="!isMenuActive" variant="tonal" size="small">
+          Expired
+        </v-chip>
+        <v-chip v-else variant="tonal" size="small" color="success">
+          Active
+        </v-chip>
         <div class="d-flex align-center gap-3 mb-2">
           <h1 class="text-h3 font-weight-bold">
             {{ menu.data?.title || menu.data?.name || 'Untitled Menu' }}
@@ -75,9 +76,17 @@
               @click="editMenu"
             />
             <v-list-item
+              v-if="isMenuActive"
               prepend-icon="mdi-eye-off"
               title="Deactivate menu"
-              @click="deleteMenu"
+              @click="handleDeactivateMenu"
+            />
+            <v-list-item
+              v-else
+              prepend-icon="mdi-eye"
+              title="Reactivate menu"
+              @click="handleReactivateMenu"
+              class="text-success"
             />
           </v-list>
         </v-menu>
@@ -87,7 +96,7 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'vuex'
+import { mapState, mapActions, mapGetters } from 'vuex'
 import { useRoute } from 'vue-router'
 import MenuEditForm from '../../components/MenuEditForm.vue'
 
@@ -111,6 +120,7 @@ export default {
     ...mapState({
       menuLoading: state => state.Menus.menuLoading,
     }),
+    ...mapGetters('Menus', ['isMenuActive']),
     menuId() {
       return this.$route.params.id
     },
@@ -133,6 +143,8 @@ export default {
       unsubMenuListener: 'Menus/unsubMenuListener',
       clearMenu: 'Menus/clearMenu',
       updateMenu: 'Menus/updateMenu',
+      deactivateMenu: 'Menus/deactivateMenu',
+      reactivateMenu: 'Menus/reactivateMenu',
     }),
     formatTimestamp(timestamp) {
       if (timestamp && timestamp.seconds) {
@@ -182,19 +194,10 @@ export default {
         this.saving = false
       }
     },
-    async deleteMenu() {
+    async handleDeactivateMenu() {
       try {
-        // Update menu active status to false instead of deleting
-        await this.updateMenu({
-          id: this.menuId,
-          data: {
-            active: false,
-            deactivated_date: new Date(),
-          },
-        })
-
-        // Redirect to menu list page after successful deactivation
-        this.$router.push({ name: 'menu-list' })
+        // Call the dedicated deactivation action with just the menu ID
+        await this.deactivateMenu(this.menuId)
 
         // Optional: Show success message or emit event
         this.$emit('menu-deactivated', this.menuId)
@@ -202,6 +205,19 @@ export default {
         console.error('Error deactivating menu:', error)
         // Optional: Show error message
         this.$emit('error', 'Failed to deactivate menu')
+      }
+    },
+    async handleReactivateMenu() {
+      try {
+        // Call the dedicated reactivation action with just the menu ID
+        await this.reactivateMenu(this.menuId)
+
+        // Optional: Show success message or emit event
+        this.$emit('menu-reactivated', this.menuId)
+      } catch (error) {
+        console.error('Error reactivating menu:', error)
+        // Optional: Show error message
+        this.$emit('error', 'Failed to reactivate menu')
       }
     },
   },

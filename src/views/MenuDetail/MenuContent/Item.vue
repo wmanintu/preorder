@@ -4,12 +4,38 @@
       <div>
         <!-- Edit Mode -->
         <ItemEditForm
-          v-if="editMode"
+          v-if="editMode && isMenuActive"
           :item="item"
           :menu-id="menuId"
           @saved="handleItemSaved"
           @cancelled="handleEditCancelled"
         />
+
+        <!-- Menu Inactive Warning (when in edit mode but menu becomes inactive) -->
+        <v-alert
+          v-else-if="editMode && !isMenuActive"
+          type="warning"
+          variant="tonal"
+          class="mb-3"
+          icon="mdi-lock"
+        >
+          <div class="d-flex justify-between align-center">
+            <div>
+              <strong>Menu is now inactive</strong>
+              <p class="mb-0">
+                Item editing has been disabled. Changes cannot be saved.
+              </p>
+            </div>
+            <v-btn
+              color="warning"
+              variant="outlined"
+              size="small"
+              @click="handleEditCancelled"
+            >
+              Exit Edit Mode
+            </v-btn>
+          </div>
+        </v-alert>
 
         <!-- View Mode -->
         <div v-else>
@@ -42,7 +68,7 @@
               </div>
 
               <!-- Action Menu -->
-              <v-menu v-if="currentUser">
+              <v-menu v-if="currentUser && isMenuActive">
                 <template v-slot:activator="{ props }">
                   <v-btn
                     v-bind="props"
@@ -66,6 +92,24 @@
                   />
                 </v-list>
               </v-menu>
+
+              <!-- Disabled Action Menu (when menu is inactive) -->
+              <v-tooltip
+                v-else-if="currentUser && !isMenuActive"
+                location="top"
+              >
+                <template v-slot:activator="{ props }">
+                  <v-btn
+                    v-bind="props"
+                    variant="text"
+                    icon="mdi-dots-vertical"
+                    size="small"
+                    disabled
+                    class="text-medium-emphasis"
+                  />
+                </template>
+                <span>Menu is inactive - items cannot be modified</span>
+              </v-tooltip>
             </div>
           </div>
           <!-- Users who ordered this item -->
@@ -131,7 +175,7 @@
 <script>
 import QuantityControls from '@/components/QuantityControls.vue'
 import ItemEditForm from '@/components/ItemEditForm.vue'
-import { mapActions } from 'vuex'
+import { mapActions, mapGetters } from 'vuex'
 import { useToast } from 'vue-toastification'
 
 export default {
@@ -173,12 +217,18 @@ export default {
   },
 
   computed: {
+    ...mapGetters('Menus', ['getMenu', 'isMenuActive']),
+
     totalOrderedQuantity() {
       if (!this.item.usersWhoOrdered) return 0
       return this.item.usersWhoOrdered.reduce(
         (total, user) => total + user.quantity,
         0
       )
+    },
+
+    currentMenu() {
+      return this.getMenu
     },
   },
 
@@ -218,6 +268,12 @@ export default {
     },
 
     editItem() {
+      // Check if menu is active before allowing edit
+      if (!this.isMenuActive) {
+        this.showErrorMessage('Cannot edit items when menu is inactive')
+        return
+      }
+
       // Toggle edit mode
       this.editMode = true
     },
@@ -239,6 +295,12 @@ export default {
     },
 
     handleDeleteItem() {
+      // Check if menu is active before allowing delete
+      if (!this.isMenuActive) {
+        this.showErrorMessage('Cannot deactivate items when menu is inactive')
+        return
+      }
+
       // Show confirmation dialog
       this.showDeleteDialog = true
     },

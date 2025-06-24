@@ -1,5 +1,17 @@
 <template>
   <div>
+    <!-- Menu Inactive Warning -->
+    <v-alert
+      v-if="!isMenuActive"
+      type="warning"
+      variant="tonal"
+      title="Menu Expired"
+      icon="$warning"
+      class="mb-6"
+    >
+      This menu is currently expired. Items cannot be added or modified.
+    </v-alert>
+
     <v-form
       ref="form"
       v-model="formValid"
@@ -31,29 +43,6 @@
         </template>
       </v-text-field>
     </v-form>
-
-    <!-- Menu Inactive Warning -->
-    <v-alert
-      v-if="!isMenuActive"
-      type="warning"
-      variant="tonal"
-      class="mb-3"
-      icon="mdi-lock"
-    >
-      This menu is currently inactive. Items cannot be added or modified.
-    </v-alert>
-
-    <!-- Success Messages -->
-    <v-alert
-      v-if="successMessage"
-      type="success"
-      variant="tonal"
-      closable
-      class="mb-3"
-      @click:close="successMessage = ''"
-    >
-      {{ successMessage }}
-    </v-alert>
   </div>
 </template>
 
@@ -85,7 +74,7 @@ export default {
 
   computed: {
     ...mapState('Users', ['user']),
-    ...mapGetters('Menus', ['getMenu']),
+    ...mapGetters('Menus', ['getMenu', 'isMenuActive']),
 
     currentUser() {
       return this.user
@@ -93,11 +82,6 @@ export default {
 
     currentMenu() {
       return this.getMenu
-    },
-
-    isMenuActive() {
-      // Check if current menu is active
-      return this.currentMenu?.data?.active === true
     },
   },
 
