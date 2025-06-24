@@ -115,6 +115,65 @@ const getters = {
       })
       .filter(item => item.active) // Filter out inactive items
   },
+
+  MenuItemsWithOrderSummary(state, getters, rootState) {
+    const rawOrders = rootState.Orders.rawOrders || []
+
+    // Map items with order summary information
+    return state.items
+      .filter(item => item.active) // Only include active items
+      .map(item => {
+        // Get all orders for this item (regardless of user)
+        const itemOrders = rawOrders.filter(
+          order => order.item_id === item.id && order.quantity > 0
+        )
+
+        // Calculate total quantity across all users
+        const totalQuantity = itemOrders.reduce(
+          (sum, order) => sum + (order.quantity || 0),
+          0
+        )
+
+        // Get detailed list of users who ordered with their quantities
+        const usersWhoOrdered = itemOrders.map(order => ({
+          user_id: order.user_id,
+          user_display_name:
+            order.user?.displayName ||
+            order.user_display_name ||
+            'Unknown User',
+          user_email: order.user?.email || 'unknown@example.com',
+          quantity: order.quantity,
+          order_id: order.id,
+          order_date: order.created_date || order.timestamp,
+        }))
+
+        // Sort users by order date (most recent first)
+        usersWhoOrdered.sort((a, b) => {
+          const dateA = a.order_date?.seconds
+            ? new Date(a.order_date.seconds * 1000)
+            : new Date(a.order_date || 0)
+          const dateB = b.order_date?.seconds
+            ? new Date(b.order_date.seconds * 1000)
+            : new Date(b.order_date || 0)
+          return dateB - dateA
+        })
+
+        return {
+          ...item,
+          totalQuantity,
+          usersWhoOrdered,
+          orderCount: usersWhoOrdered.length, // Number of individual orders
+          hasOrders: totalQuantity > 0,
+        }
+      })
+      .sort((a, b) => {
+        // Sort by total quantity (highest first), then by item name
+        if (b.totalQuantity !== a.totalQuantity) {
+          return b.totalQuantity - a.totalQuantity
+        }
+        return (a.name || '').localeCompare(b.name || '')
+      })
+  },
 }
 
 const findMatchingItemId = (doc, items) => {

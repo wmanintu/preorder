@@ -90,10 +90,9 @@
               </template> -->
               <v-chip
                 v-if="menu.data.active !== undefined"
-                :color="menu.data.active ? 'success' : 'error'"
+                :color="menu.data.active ? 'success' : ''"
                 variant="tonal"
                 size="small"
-                :prepend-icon="menu.data.active ? 'mdi-check' : 'mdi-lock'"
               >
                 {{ menu.data.active ? 'Active' : 'Expired' }}
               </v-chip>
