@@ -112,6 +112,7 @@ export default {
             id: user.uid,
             displayName: displayName,
             email: user.email,
+            photoURL: user.photoURL,
           })
         } else {
           console.log('User signed out')

@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { getFirestore, collection } from 'firebase/firestore'
 import { getAuth, connectAuthEmulator } from 'firebase/auth'
+import { getStorage } from 'firebase/storage'
 
 const config = {
   apiKey: import.meta.env.VITE_API_KEY,
@@ -41,6 +42,7 @@ const app = initializeApp(config)
 // firebase utils
 const db = getFirestore(app)
 const auth = getAuth(app)
+const storage = getStorage(app)
 
 // For development: connect to emulator if running locally
 if (
@@ -65,6 +67,7 @@ const logsCollection = collection(db, 'logs')
 export {
   db,
   auth,
+  storage,
   itemsCollection,
   menusCollection,
   ordersCollection,
