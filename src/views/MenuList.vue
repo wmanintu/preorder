@@ -25,15 +25,6 @@
       <v-col cols="12">
         <v-list lines="three">
           <v-list-item v-for="n in 6" :key="`skeleton-${n}`" class="px-0 py-4">
-            <!-- <template v-slot:prepend>
-              <v-skeleton-loader
-                type="avatar"
-                width="48"
-                height="48"
-                class="mr-4"
-              />
-            </template> -->
-
             <v-list-item-title class="mb-2">
               <v-skeleton-loader type="heading" width="60%" />
               <v-skeleton-loader type="chip" width="80" class="ml-3" />
@@ -78,16 +69,6 @@
         <v-list lines="three">
           <template v-for="(menu, index) in menus" :key="menu.id">
             <v-list-item @click="goToMenuDetail(menu.id)" :ripple="true">
-              <!-- <template v-slot:prepend>
-                <v-avatar
-                  color="primary"
-                  variant="tonal"
-                  size="48"
-                  class="mr-4"
-                >
-                  <v-icon>mdi-silverware-fork-knife</v-icon>
-                </v-avatar>
-              </template> -->
               <v-chip
                 v-if="menu.data.active !== undefined"
                 :color="menu.data.active ? 'success' : ''"

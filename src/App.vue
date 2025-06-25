@@ -25,6 +25,9 @@
 
       <Footer v-if="showFooter" />
     </template>
+
+    <!-- PWA Update Prompt - Always rendered, controlled by internal state -->
+    <PWAUpdatePrompt />
   </v-app>
 </template>
 
@@ -34,11 +37,11 @@ import { auth } from './config/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import Navigation from './components/Navigation/index.vue'
 import Footer from './components/Footer.vue'
-// import { registerPWA, updateApp as updatePWAApp } from './utils/pwa.js'
+import PWAUpdatePrompt from './components/PWAUpdatePrompt.vue'
 import userApi from './api/user.js'
 
 export default {
-  components: { Navigation, Footer },
+  components: { Navigation, Footer, PWAUpdatePrompt },
   computed: {
     ...mapState('Users', ['user', 'loading']),
     showNav() {
