@@ -1,8 +1,7 @@
 <template>
   <v-app-bar app>
-    <!-- User Welcome Section at Start -->
-    <UserProfile />
-    <v-divider vertical></v-divider>
+    <!-- User Avatar Menu -->
+    <UserAvatar />
 
     <v-spacer></v-spacer>
 
@@ -21,15 +20,20 @@
 </template>
 
 <script>
-import UserProfile from './UserProfile.vue'
+import UserAvatar from './UserAvatar.vue'
 import ThemeButton from './ThemeButton.vue'
 import SignOutButton from './SignOutButton.vue'
 
 export default {
   components: {
-    UserProfile,
+    UserAvatar,
     ThemeButton,
     SignOutButton,
+  },
+  methods: {
+    goToMenuList() {
+      this.$router.push({ name: 'menu-list' })
+    },
   },
 }
 </script>
