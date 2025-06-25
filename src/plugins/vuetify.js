@@ -1,117 +1,17 @@
-// plugins/vuetify.js - Optimized Vuetify configuration
+// plugins/vuetify.js - Stable Vuetify configuration
 import { createVuetify } from 'vuetify'
+import * as components from 'vuetify/components'
+import * as directives from 'vuetify/directives'
 
-// Import only the components you actually use
-import {
-  VApp,
-  VMain,
-  VContainer,
-  VRow,
-  VCol,
-  VBtn,
-  VCard,
-  VCardTitle,
-  VCardText,
-  VCardActions,
-  VList,
-  VListItem,
-  VListItemTitle,
-  VListItemSubtitle,
-  VTextField,
-  VForm,
-  VAlert,
-  VChip,
-  VIcon,
-  VMenu,
-  VDialog,
-  VTabs,
-  VTab,
-  VTabsWindow,
-  VTabsWindowItem,
-  VSkeletonLoader,
-  VSnackbar,
-  VAppBar,
-  VAppBarTitle,
-  VAppBarNavIcon,
-  VNavigationDrawer,
-  VToolbar,
-  VToolbarTitle,
-  VFooter,
-  VDivider,
-  VProgressLinear,
-  VProgressCircular,
-  VSelect,
-  VCheckbox,
-  VRadio,
-  VRadioGroup,
-  VSwitch,
-  VSlider,
-} from 'vuetify/components'
-
-// Import only the directives you use
-import {
-  Ripple,
-  Tooltip,
-  ClickOutside,
-} from 'vuetify/directives'
-
-// Import styles (only what we need)
+// Import styles
 import 'vuetify/styles'
 
-// Import MDI icons properly
+// Import MDI icons
 import { aliases, mdi } from 'vuetify/iconsets/mdi'
 
 export default createVuetify({
-  components: {
-    VApp,
-    VMain,
-    VContainer,
-    VRow,
-    VCol,
-    VBtn,
-    VCard,
-    VCardTitle,
-    VCardText,
-    VCardActions,
-    VList,
-    VListItem,
-    VListItemTitle,
-    VListItemSubtitle,
-    VTextField,
-    VForm,
-    VAlert,
-    VChip,
-    VIcon,
-    VMenu,
-    VDialog,
-    VTabs,
-    VTab,
-    VTabsWindow,
-    VTabsWindowItem,
-    VSkeletonLoader,
-    VSnackbar,
-    VAppBar,
-    VAppBarTitle,
-    VAppBarNavIcon,
-    VNavigationDrawer,
-    VToolbar,
-    VToolbarTitle,
-    VFooter,
-    VDivider,
-    VProgressLinear,
-    VProgressCircular,
-    VSelect,
-    VCheckbox,
-    VRadio,
-    VRadioGroup,
-    VSwitch,
-    VSlider,
-  },
-  directives: {
-    Ripple,
-    Tooltip,
-    ClickOutside,
-  },
+  components,
+  directives,
   icons: {
     defaultSet: 'mdi',
     aliases,

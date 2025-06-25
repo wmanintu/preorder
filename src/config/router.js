@@ -1,16 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { auth } from './firebase'
 import { onAuthStateChanged } from 'firebase/auth'
-
-// Use lazy loading for all routes to reduce initial bundle size
-const Login = () => import('../views/Login.vue')
-const Register = () => import('../views/Register.vue')
-const MenuList = () => import('../views/MenuList.vue')
-const CreateMenuForm = () => import('../views/CreateMenuForm.vue')
-const UpdateMenuForm = () => import('../views/UpdateMenuForm.vue')
-const MenuDetail = () => import('../views/MenuDetail/index.vue')
-const UserProfile = () => import('../views/UserProfile.vue')
-const NotFound = () => import('../views/NotFound.vue')
+import Login from '../views/Login.vue'
+import Register from '../views/Register.vue'
+import MenuList from '../views/MenuList.vue'
+import CreateMenuForm from '../views/CreateMenuForm.vue'
+import UpdateMenuForm from '../views/UpdateMenuForm.vue'
+import MenuDetail from '../views/MenuDetail/index.vue'
+import UserProfile from '../views/UserProfile.vue'
+import NotFound from '../views/NotFound.vue'
 
 const routes = [
   {
