@@ -1,7 +1,9 @@
 <template>
   <v-app-bar app>
     <!-- Preorder Banner on the left -->
-    <PreorderBanner />
+    <div @click="goToMenuList">
+      <PreorderBanner />
+    </div>
 
     <v-spacer></v-spacer>
 
@@ -22,7 +24,7 @@
 <script>
 import UserAvatar from './UserAvatar.vue'
 import ThemeButton from './ThemeButton.vue'
-import PreorderBanner from './PreorderBanner.vue'
+import PreorderBanner from '@/components/PreorderBanner.vue'
 
 export default {
   components: {

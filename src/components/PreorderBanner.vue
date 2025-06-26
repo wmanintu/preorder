@@ -1,18 +1,11 @@
 <template>
-  <div class="preorder-banner" @click="goToMenuList">
+  <div class="preorder-banner">
     <h1 class="preorder-text">preorder</h1>
   </div>
 </template>
 
 <script>
-export default {
-  name: 'PreorderBanner',
-  methods: {
-    goToMenuList() {
-      this.$router.push({ name: 'menu-list' })
-    },
-  },
-}
+export default {}
 </script>
 
 <style scoped>
