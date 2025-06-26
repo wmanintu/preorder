@@ -276,19 +276,20 @@ export default {
     this.getOrders(this.id)
   },
   beforeUnmount() {
-    this.unsubMenuListener()
-    this.unsubItemsListener()
-    this.unsubOrdersListener()
+    // Clear listeners when component unmounts to prevent memory leaks
+    this.clearMenuListeners()
+    this.clearItemListeners()
+    this.clearOrderListeners()
   },
   methods: {
     ...mapActions({
       setMenuListener: 'Menus/setMenuListener',
-      unsubMenuListener: 'Menus/unsubMenuListener',
+      clearMenuListeners: 'Menus/clearListeners',
       createItem: 'Items/createItem',
       setItemsListener: 'Items/setItemsListener',
-      unsubItemsListener: 'Items/unsubItemsListener',
+      clearItemListeners: 'Items/clearListeners',
       getOrders: 'Orders/getOrders',
-      unsubOrdersListener: 'Orders/unsubOrdersListener',
+      clearOrderListeners: 'Orders/clearListeners',
     }),
     backMainMenu() {
       this.$router.push({ name: 'menu-list' })

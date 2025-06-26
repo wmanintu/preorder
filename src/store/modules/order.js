@@ -521,6 +521,34 @@ const actions = {
     commit('setUnsubOrdersListener', null)
     commit('setUnsubOrdersItemListener', null)
   },
+
+  // Clear only the data (for sign out)
+  clearData({ commit }) {
+    commit('setOrders', [])
+    commit('setRawOrders', [])
+    commit('setLoading', false)
+  },
+
+  // Clear only the listeners (for component unmount)
+  clearListeners({ state, commit }) {
+    if (state.unsubOrdersListener) {
+      try {
+        state.unsubOrdersListener()
+        commit('setUnsubOrdersListener', null)
+        console.log('Orders listeners cleared')
+      } catch (error) {
+        console.error('Error clearing orders listeners:', error)
+      }
+    }
+    if (state.unsubOrdersItemListener) {
+      try {
+        state.unsubOrdersItemListener()
+        commit('setUnsubOrdersItemListener', null)
+      } catch (error) {
+        console.error('Error clearing orders item listeners:', error)
+      }
+    }
+  },
 }
 
 const mutations = {
@@ -536,6 +564,9 @@ const mutations = {
   },
   setUnsubOrdersListener(state, data) {
     state.unsubOrdersListener = data
+  },
+  setUnsubOrdersItemListener(state, data) {
+    state.unsubOrdersItemListener = data
   },
   setLoading(state, loading) {
     state.loading = loading

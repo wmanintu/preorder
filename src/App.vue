@@ -18,9 +18,7 @@
       <Navigation v-if="showNav" />
 
       <v-main class="flex-grow-1">
-        <v-container fluid>
-          <router-view></router-view>
-        </v-container>
+        <router-view></router-view>
       </v-main>
 
       <Footer v-if="showFooter" />
@@ -49,8 +47,9 @@ export default {
       return this.$route.name !== 'login' && this.$route.name !== 'register'
     },
     showFooter() {
-      // Show footer on all pages
-      return true
+      // Hide footer on login and register pages
+      if (!this.$route) return false
+      return this.$route.name !== 'login' && this.$route.name !== 'register'
     },
     userLoading() {
       return this.loading

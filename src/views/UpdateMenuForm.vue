@@ -151,7 +151,7 @@ export default {
     ...mapActions({
       updateMenu: 'Menus/updateMenu',
       setMenuListener: 'Menus/setMenuListener',
-      unsubMenuListener: 'Menus/unsubMenuListener',
+      clearMenuListeners: 'Menus/clearListeners',
     }),
 
     async loadMenuData() {
@@ -228,7 +228,8 @@ export default {
   },
 
   beforeUnmount() {
-    this.unsubMenuListener()
+    // Clear listeners when component unmounts
+    this.clearMenuListeners()
   },
 }
 </script>

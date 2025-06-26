@@ -1,7 +1,9 @@
 <template>
   <v-app-bar app>
-    <!-- User Avatar Menu -->
-    <UserAvatar />
+    <!-- Preorder Banner on the left -->
+    <div @click="goToMenuList">
+      <PreorderBanner />
+    </div>
 
     <v-spacer></v-spacer>
 
@@ -13,8 +15,8 @@
     <v-divider vertical></v-divider>
 
     <div class="d-flex align-center pa-2 px-4 ga-2">
-      <!-- Sign Out Button -->
-      <SignOutButton />
+      <!-- User Avatar Menu -->
+      <UserAvatar />
     </div>
   </v-app-bar>
 </template>
@@ -22,13 +24,13 @@
 <script>
 import UserAvatar from './UserAvatar.vue'
 import ThemeButton from './ThemeButton.vue'
-import SignOutButton from './SignOutButton.vue'
+import PreorderBanner from '@/components/PreorderBanner.vue'
 
 export default {
   components: {
     UserAvatar,
     ThemeButton,
-    SignOutButton,
+    PreorderBanner,
   },
   methods: {
     goToMenuList() {

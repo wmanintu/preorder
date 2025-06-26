@@ -133,15 +133,12 @@ export default {
   },
   beforeUnmount() {
     // Clean up menu listener when component is unmounted
-    this.unsubMenuListener()
-    // Clear menu state
-    this.clearMenu()
+    this.clearMenuListeners()
   },
   methods: {
     ...mapActions({
       setMenuListener: 'Menus/setMenuListener',
-      unsubMenuListener: 'Menus/unsubMenuListener',
-      clearMenu: 'Menus/clearMenu',
+      clearMenuListeners: 'Menus/clearListeners',
       updateMenu: 'Menus/updateMenu',
       deactivateMenu: 'Menus/deactivateMenu',
       reactivateMenu: 'Menus/reactivateMenu',

@@ -341,6 +341,31 @@ const actions = {
     }
     commit('clearItemsState')
   },
+
+  // Clear only the data (for sign out)
+  clearData({ commit }) {
+    commit('setItems', [])
+    commit('setLoading', false)
+  },
+
+  // Clear only the listeners (for component unmount)
+  clearListeners({ state, commit }) {
+    if (state.unsubItems) {
+      try {
+        state.unsubItems()
+        commit('setUnsubItems', null)
+        console.log('Items listeners cleared')
+      } catch (error) {
+        console.error('Error clearing items listeners:', error)
+      }
+    }
+  },
+
+  // Clear both data and listeners (legacy, for backward compatibility)
+  clearState({ dispatch }) {
+    dispatch('clearData')
+    dispatch('clearListeners')
+  },
   async createItem({ commit }, data) {
     try {
       // Validate required fields

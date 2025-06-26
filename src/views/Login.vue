@@ -1,306 +1,283 @@
 <template>
-  <v-container class="fill-height" style="">
-    <v-row justify="center" align="center" class="fill-height">
-      <v-col cols="12" sm="8" md="6" lg="4">
-        <div class="">
-          <!-- Title -->
-          <div
-            class="text-h4 font-weight-bold text-primary mb-2"
-            style="line-height: 0.9"
-          >
-            Pre<br />Order
-          </div>
+  <v-container fluid class="fill-height pa-0">
+    <v-row class="fill-height ma-0">
+      <!-- Left Column - Login Form -->
+      <v-col
+        cols="12"
+        md="6"
+        lg="5"
+        xl="4"
+        class="d-flex flex-column bg-surface"
+        style="min-height: 100vh"
+      >
+        <!-- Preorder Banner -->
+        <div class="pa-6 flex-shrink-0">
+          <PreorderBanner />
+        </div>
 
-          <!-- Subtitle -->
-          <div class="text-h6 text-medium-emphasis mb-8">
-            Real-time collaborative ordering
-          </div>
+        <!-- Login Form -->
+        <div class="d-flex align-center justify-center flex-grow-1 pa-6">
+          <div class="w-100" style="max-width: 400px">
+            <!-- Welcome Message -->
+            <div class="text-h4 font-weight-bold mb-2">Welcome Back</div>
+            <div class="text-body-1 text-medium-emphasis mb-8">
+              Sign in to your account
+            </div>
 
-          <!-- Login Section -->
-          <v-form ref="loginForm" @submit.prevent="handleSignIn">
-            <v-text-field
-              v-model="email"
-              label="Email"
-              type="email"
-              variant="outlined"
-              density="comfortable"
-              :disabled="userLoading"
-              :error-messages="emailError"
-              required
-              prepend-inner-icon="mdi-email"
-              class="mb-4 login-input"
-              @input="clearErrors"
-            />
+            <!-- Login Form -->
+            <v-form ref="loginForm" @submit.prevent="handleSignIn">
+              <v-text-field
+                v-model="email"
+                label="Email"
+                type="email"
+                variant="outlined"
+                density="comfortable"
+                :disabled="isLoading"
+                :error-messages="errors.email"
+                required
+                class="mb-4"
+                @input="clearError('email')"
+              />
 
-            <v-text-field
-              v-model="password"
-              label="Password"
-              :type="showPassword ? 'text' : 'password'"
-              variant="outlined"
-              density="comfortable"
-              :disabled="userLoading"
-              :error-messages="passwordError"
-              required
-              prepend-inner-icon="mdi-lock"
-              :append-inner-icon="showPassword ? 'mdi-eye' : 'mdi-eye-off'"
-              @click:append-inner="showPassword = !showPassword"
-              @input="clearErrors"
-              class="mb-4 login-input"
-            />
+              <v-text-field
+                v-model="password"
+                label="Password"
+                :type="showPassword ? 'text' : 'password'"
+                variant="outlined"
+                density="comfortable"
+                :disabled="isLoading"
+                :error-messages="errors.password"
+                required
+                :append-inner-icon="showPassword ? 'mdi-eye' : 'mdi-eye-off'"
+                @click:append-inner="togglePasswordVisibility"
+                @input="clearError('password')"
+                class="mb-4"
+              />
 
-            <v-btn
-              type="submit"
-              color="primary"
-              :loading="userLoading"
-              :disabled="userLoading"
-              block
-              class="font-weight-medium mb-4"
-            >
-              {{ userLoading ? 'Signing in...' : 'Sign In' }}
-            </v-btn>
-          </v-form>
-
-          <div class="text-center">
-            <span class="text-body-2 text-medium-emphasis">
-              Don't have an account?
-              <a
-                href="#"
-                @click.prevent="$router.push({ name: 'register' })"
-                class="text-primary text-decoration-none ml-1"
-                :class="{ 'text-medium-emphasis': userLoading }"
-                :style="{ pointerEvents: userLoading ? 'none' : 'auto' }"
+              <v-btn
+                type="submit"
+                color="primary"
+                :loading="isLoading"
+                :disabled="isLoading"
+                block
+                size="large"
+                class="font-weight-medium mb-6"
               >
-                Sign up here
-              </a>
-            </span>
+                {{ isLoading ? 'Signing in...' : 'Sign In' }}
+              </v-btn>
+            </v-form>
+
+            <!-- Sign Up Link -->
+            <div class="text-center">
+              <span class="text-body-2 text-medium-emphasis">
+                Don't have an account?
+                <router-link
+                  :to="{ name: 'register' }"
+                  class="text-primary text-decoration-none ml-1"
+                  :class="{ 'text-medium-emphasis': isLoading }"
+                  :style="{ pointerEvents: isLoading ? 'none' : 'auto' }"
+                >
+                  Sign up here
+                </router-link>
+              </span>
+            </div>
           </div>
         </div>
+      </v-col>
+
+      <!-- Right Column - Future Content -->
+      <v-col
+        cols="12"
+        md="6"
+        lg="7"
+        xl="8"
+        class="d-none d-md-flex align-center justify-center"
+        style="
+          min-height: 100vh;
+          background: linear-gradient(
+            135deg,
+            rgba(var(--v-theme-primary), 0.05) 0%,
+            rgba(var(--v-theme-secondary), 0.05) 100%
+          );
+        "
+      >
+        <!-- Empty space for future content -->
       </v-col>
     </v-row>
   </v-container>
 </template>
 
 <script>
-import { mapGetters, mapActions } from 'vuex'
-import { auth } from '../config/firebase'
-import { signInWithEmailAndPassword } from 'firebase/auth'
-import userApi from '../api/user.js'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useStore } from 'vuex'
 import { useToast } from 'vue-toastification'
+import { signInWithEmailAndPassword } from 'firebase/auth'
+import { auth } from '../config/firebase'
+import userApi from '../api/user.js'
+import PreorderBanner from '@/components/PreorderBanner.vue'
+
+// Email validation regex
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default {
-  setup() {
-    // Create a toast instance
-    const toast = useToast()
-    return { toast }
+  name: 'LoginView',
+  components: {
+    PreorderBanner,
   },
-  data() {
-    return {
+  setup() {
+    const router = useRouter()
+    const store = useStore()
+    const toast = useToast()
+
+    // Form data
+    const email = ref('')
+    const password = ref('')
+    const showPassword = ref(false)
+    const errors = ref({
       email: '',
       password: '',
-      showPassword: false,
+    })
 
-      // Validation errors (only shown after submit)
-      emailError: '',
-      passwordError: '',
+    // Computed properties
+    const isLoading = computed(() => store.getters['Users/getLoading'])
+
+    // Methods
+    const togglePasswordVisibility = () => {
+      showPassword.value = !showPassword.value
     }
-  },
-  computed: {
-    ...mapGetters({
-      userLoading: 'Users/getLoading',
-    }),
-  },
-  async mounted() {
-    // Check if user is already authenticated and redirect if needed
-    if (auth.currentUser) {
-      console.log('User already authenticated, redirecting to menu-list')
-      this.$router.replace({ name: 'menu-list' })
+
+    const clearError = field => {
+      if (errors.value[field]) {
+        errors.value[field] = ''
+      }
     }
-  },
-  methods: {
-    ...mapActions({
-      setUserLoading: 'Users/setLoading',
-    }),
 
-    // Clear validation errors when user starts typing
-    clearErrors() {
-      this.emailError = ''
-      this.passwordError = ''
-    },
-
-    // Validate form fields (only called on submit)
-    validateForm() {
+    const validateForm = () => {
       let isValid = true
 
-      // Clear previous errors
-      this.emailError = ''
-      this.passwordError = ''
+      // Reset errors
+      errors.value = { email: '', password: '' }
 
       // Email validation
-      if (!this.email) {
-        this.emailError = 'Email is required'
+      if (!email.value.trim()) {
+        errors.value.email = 'Email is required'
         isValid = false
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) {
-        this.emailError = 'Email must be valid'
+      } else if (!EMAIL_REGEX.test(email.value.trim())) {
+        errors.value.email = 'Please enter a valid email address'
         isValid = false
       }
 
       // Password validation
-      if (!this.password) {
-        this.passwordError = 'Password is required'
+      if (!password.value) {
+        errors.value.password = 'Password is required'
         isValid = false
-      } else if (this.password.length < 6) {
-        this.passwordError = 'Password must be at least 6 characters'
+      } else if (password.value.length < 6) {
+        errors.value.password = 'Password must be at least 6 characters'
         isValid = false
       }
 
       return isValid
-    },
+    }
 
-    async handleSignIn() {
-      // Validate form only on submit
-      if (!this.validateForm() || this.userLoading) {
+    const handleAuthError = error => {
+      console.error('Authentication error:', error)
+
+      const errorMessages = {
+        'auth/user-not-found': 'No account found with this email address',
+        'auth/invalid-credential': 'Invalid email or password',
+        'auth/invalid-login-credentials': 'Invalid email or password',
+        'auth/wrong-password': 'Incorrect password',
+        'auth/invalid-email': 'Invalid email address format',
+        'auth/user-disabled': 'This account has been disabled',
+        'auth/too-many-requests':
+          'Too many failed attempts. Please try again later',
+        'auth/network-request-failed':
+          'Network error. Please check your connection',
+      }
+
+      const message =
+        errorMessages[error.code] || 'Login failed. Please try again.'
+      toast.error(message)
+    }
+
+    const updateLastLogin = async user => {
+      try {
+        const result = await userApi.updateLastLogin(user.uid)
+        if (result?.success) {
+          console.log('Last login updated successfully')
+        }
+      } catch (error) {
+        console.warn('Failed to update last login:', error)
+        // Don't throw - this shouldn't break the login flow
+      }
+    }
+
+    const handleSignIn = async () => {
+      if (!validateForm() || isLoading.value) {
         return
       }
 
-      console.log('=== AUTHENTICATION DEBUG INFO ===')
-      console.log('Starting sign in process...')
-      console.log('Email:', this.email)
-      console.log('Email trimmed:', this.email.trim())
-      console.log('Email toLowerCase:', this.email.toLowerCase())
-      console.log('Password length:', this.password.length)
-
-      // Check Firebase auth instance
-      console.log('Firebase auth instance:', auth)
-      console.log('Firebase auth app:', auth.app)
-      console.log('Firebase auth app name:', auth.app.name)
-      console.log('=================================')
-
-      this.setUserLoading(true)
+      store.dispatch('Users/setLoading', true)
 
       try {
-        // Try with trimmed and lowercase email to prevent issues
-        const cleanEmail = this.email.trim().toLowerCase()
+        const cleanEmail = email.value.trim().toLowerCase()
 
-        const result = await signInWithEmailAndPassword(
+        const { user } = await signInWithEmailAndPassword(
           auth,
           cleanEmail,
-          this.password
+          password.value
         )
 
-        if (result && result.user) {
-          console.log('✅ Email login successful:', result.user)
-          console.log('User UID:', result.user.uid)
-          console.log('User email:', result.user.email)
+        console.log('✅ Login successful:', user.uid)
 
-          // Handle user login tracking
-          try {
-            await this.handleUserLogin(result.user)
-          } catch (loginError) {
-            console.error('User login tracking failed:', loginError)
-            // Continue with login even if tracking fails
-          }
-
-          // Wait for auth state to be set by the listener, then redirect
-          console.log('Waiting for auth state to be set...')
-          setTimeout(() => {
-            console.log('Redirecting to menu-list...')
-            this.$router.replace({ name: 'menu-list' })
-          }, 500)
-        }
-      } catch (error) {
-        this.handleAuthError(error)
-      } finally {
-        this.setUserLoading(false)
-      }
-    },
-
-    handleAuthError(error) {
-      this.setUserLoading(false)
-      console.error('Auth error:', error)
-      console.error('Error code:', error.code)
-      console.error('Error message:', error.message)
-
-      let errorMessage = 'Login failed. Please try again.'
-
-      switch (error.code) {
-        case 'auth/user-not-found':
-        case 'auth/invalid-credential':
-        case 'auth/invalid-login-credentials':
-          errorMessage =
-            'Invalid email or password. Please check your credentials and try again.'
-          break
-        case 'auth/wrong-password':
-          errorMessage = 'Incorrect password. Please try again.'
-          break
-        case 'auth/invalid-email':
-          errorMessage = 'Invalid email address format.'
-          break
-        case 'auth/user-disabled':
-          errorMessage = 'This account has been disabled.'
-          break
-        case 'auth/too-many-requests':
-          errorMessage = 'Too many failed attempts. Please try again later.'
-          break
-        case 'auth/network-request-failed':
-          errorMessage = 'Network error. Please check your connection.'
-          break
-        case 'auth/weak-password':
-          errorMessage = 'Password is too weak.'
-          break
-        case 'auth/email-already-in-use':
-          errorMessage = 'An account with this email already exists.'
-          break
-        default:
-          // For debugging purposes, show the actual error
-          errorMessage =
-            error.message || `Authentication failed (${error.code})`
-          console.warn('Unhandled auth error code:', error.code)
-      }
-
-      this.toast.error(errorMessage)
-    },
-
-    async handleUserLogin(user) {
-      try {
         // Update last login time
-        const updateResult = await userApi.updateLastLogin(user.uid)
-        if (updateResult && updateResult.success) {
-          console.log('Last login updated successfully')
-        } else {
-          console.warn('Last login update result was unexpected:', updateResult)
-        }
+        await updateLastLogin(user)
+
+        // Navigate to menu list after successful login
+        setTimeout(() => {
+          router.replace({ name: 'menu-list' })
+        }, 500)
       } catch (error) {
-        console.error('Error updating user login:', error)
-        // Don't throw error to prevent login flow from breaking
+        handleAuthError(error)
+      } finally {
+        store.dispatch('Users/setLoading', false)
       }
-    },
+    }
+
+    // Lifecycle
+    onMounted(() => {
+      // Redirect if already authenticated
+      if (auth.currentUser) {
+        console.log('User already authenticated, redirecting to menu-list')
+        router.replace({ name: 'menu-list' })
+      }
+    })
+
+    return {
+      // Form data
+      email,
+      password,
+      showPassword,
+      errors,
+
+      // Computed
+      isLoading,
+
+      // Methods
+      togglePasswordVisibility,
+      clearError,
+      handleSignIn,
+    }
   },
 }
 </script>
 
 <style scoped>
-/* Add spacing between prepend-inner-icon and input text */
-.login-input :deep(.v-field__prepend-inner) {
-  padding-right: 12px;
-}
-
-/* Add spacing between append-inner-icon and input text */
-.login-input :deep(.v-field__append-inner) {
-  padding-left: 12px;
-}
-
-/* Alternative: You can also adjust the input padding */
-.login-input :deep(.v-field__input) {
-  padding-left: 8px;
-  padding-right: 8px;
-}
-
-/* Optional: Adjust icon color for better visual hierarchy */
-.login-input :deep(.v-field__prepend-inner .v-icon) {
-  opacity: 0.7;
-}
-
-.login-input :deep(.v-field__append-inner .v-icon) {
-  opacity: 0.7;
+/* Responsive padding adjustments for mobile */
+@media (max-width: 959px) {
+  .pa-6 {
+    padding: 24px !important;
+  }
 }
 </style>
