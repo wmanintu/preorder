@@ -179,10 +179,14 @@ const actions = {
     commit('setUnsubMenuOne', unsubMenuOne)
   },
   unsubMenusListener({ state }) {
-    state.unsubMenuOne()
+    if (state.unsubMenuOne && typeof state.unsubMenuOne === 'function') {
+      state.unsubMenuOne()
+    }
   },
   unsubMenuListener({ state }) {
-    state.unsubMenuTwo()
+    if (state.unsubMenuTwo && typeof state.unsubMenuTwo === 'function') {
+      state.unsubMenuTwo()
+    }
   },
   setMenuListener({ commit }, menuId) {
     // Set menu loading state to true
