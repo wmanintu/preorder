@@ -160,7 +160,6 @@ export default {
         // Navigate to login
         console.log('🔄 Redirecting to login...')
         await router.push({ name: 'login' })
-
       } catch (error) {
         console.error('❌ Error signing out:', error)
 
