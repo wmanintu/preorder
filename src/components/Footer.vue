@@ -13,11 +13,7 @@
       >
         <span>© {{ currentYear }} PreOrder. All rights reserved.</span>
 
-        <v-divider
-          vertical
-          class="mx-2 d-none d-sm-block"
-          style="height: 12px"
-        ></v-divider>
+        <v-divider vertical class="mx-2 d-none d-sm-block"></v-divider>
 
         <span class="mt-1 mt-sm-0">
           Developed by <strong class="text-primary">Wut Manintu</strong>
