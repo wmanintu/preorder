@@ -64,8 +64,66 @@
 
     <div class="user-details">
       <div class="mb-4">
-        <h3 class="text-h6 text-medium-emphasis mb-2">Display Name</h3>
-        <p class="text-body-1">{{ user?.displayName || 'Not provided' }}</p>
+        <div class="d-flex align-center justify-space-between mb-2">
+          <h3 class="text-h6 text-medium-emphasis">Display Name</h3>
+          <v-tooltip
+            v-if="!editingDisplayName"
+            location="top"
+            text="Edit display name"
+          >
+            <template v-slot:activator="{ props }">
+              <v-btn
+                v-bind="props"
+                icon
+                size="small"
+                variant="text"
+                @click="startEditDisplayName"
+              >
+                <v-icon size="16">mdi-pencil</v-icon>
+              </v-btn>
+            </template>
+          </v-tooltip>
+        </div>
+
+        <!-- Display Mode -->
+        <div v-if="!editingDisplayName">
+          <p class="text-body-1">{{ user?.displayName || 'Not provided' }}</p>
+        </div>
+
+        <!-- Edit Mode -->
+        <div v-else class="edit-display-name">
+          <v-text-field
+            v-model="newDisplayName"
+            variant="outlined"
+            density="compact"
+            placeholder="Enter display name"
+            :loading="updatingDisplayName"
+            @keyup.enter="saveDisplayName"
+            @keyup.escape="cancelEditDisplayName"
+          ></v-text-field>
+
+          <div class="d-flex gap-2 mt-2">
+            <v-btn
+              size="small"
+              color="primary"
+              variant="elevated"
+              :loading="updatingDisplayName"
+              @click="saveDisplayName"
+            >
+              <v-icon start>mdi-check</v-icon>
+              Save
+            </v-btn>
+            <v-btn
+              size="small"
+              variant="outlined"
+              @click="cancelEditDisplayName"
+              :disabled="updatingDisplayName"
+            >
+              <v-icon start>mdi-close</v-icon>
+              Cancel
+            </v-btn>
+          </div>
+        </div>
       </div>
 
       <div class="mb-4">
@@ -90,12 +148,23 @@
 <script>
 import { mapGetters } from 'vuex'
 import { uploadProfileImage } from '@/utils/storage'
+import { updateProfile } from 'firebase/auth'
+import { auth } from '@/config/firebase'
+import { useToast } from 'vue-toastification'
 import userApi from '@/api/user'
 
 export default {
+  setup() {
+    // Create a toast instance
+    const toast = useToast()
+    return { toast }
+  },
   data() {
     return {
       uploading: false,
+      editingDisplayName: false,
+      newDisplayName: '',
+      updatingDisplayName: false,
     }
   },
   computed: {
@@ -148,14 +217,71 @@ export default {
           photoURL: photoURL, // Firebase Auth field
         })
 
-        this.$toast.success('Profile image updated successfully!')
+        this.toast.success('Profile image updated successfully!')
       } catch (error) {
         console.error('Error uploading profile image:', error)
-        this.$toast.error(error.message || 'Failed to upload profile image')
+        this.toast.error(error.message || 'Failed to upload profile image')
       } finally {
         this.uploading = false
         // Clear the file input
         event.target.value = ''
+      }
+    },
+
+    startEditDisplayName() {
+      this.newDisplayName = this.user?.displayName || ''
+      this.editingDisplayName = true
+    },
+
+    cancelEditDisplayName() {
+      this.editingDisplayName = false
+      this.newDisplayName = ''
+    },
+
+    async saveDisplayName() {
+      if (!this.newDisplayName.trim() || !this.user?.uid) {
+        this.toast.error('Please enter a valid display name')
+        return
+      }
+
+      if (this.newDisplayName.trim() === this.user?.displayName) {
+        // No change, just exit edit mode
+        this.cancelEditDisplayName()
+        return
+      }
+
+      this.updatingDisplayName = true
+
+      try {
+        const trimmedName = this.newDisplayName.trim()
+
+        // Update Firebase Auth profile
+        if (auth.currentUser) {
+          await updateProfile(auth.currentUser, {
+            displayName: trimmedName,
+          })
+        }
+
+        // Update user in Firestore users collection
+        await userApi.updateUser(this.user.uid, {
+          displayName: trimmedName,
+          updated_date: new Date().toISOString(),
+        })
+
+        // Update user in Vuex store
+        this.$store.commit('Users/setUser', {
+          ...this.user,
+          displayName: trimmedName,
+        })
+
+        this.toast.success('Display name updated successfully!')
+        this.editingDisplayName = false
+        this.newDisplayName = ''
+      } catch (error) {
+        console.error('Error updating display name:', error)
+        this.toast.error(error.message || 'Failed to update display name')
+      } finally {
+        this.updatingDisplayName = false
       }
     },
   },
@@ -207,5 +333,13 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.edit-display-name {
+  max-width: 400px;
+}
+
+.gap-2 {
+  gap: 8px;
 }
 </style>
