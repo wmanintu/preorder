@@ -96,16 +96,16 @@ export default {
 
   beforeUnmount() {
     // Clean up listeners when component is unmounted
-    this.unsubItemsListener()
-    this.unsubOrdersListener()
+    this.clearItemListeners()
+    this.clearOrderListeners()
   },
 
   methods: {
     ...mapActions({
       setItemsListener: 'Items/setItemsListener',
-      unsubItemsListener: 'Items/unsubItemsListener',
+      clearItemListeners: 'Items/clearListeners',
       getOrders: 'Orders/getOrders',
-      unsubOrdersListener: 'Orders/unsubOrdersListener',
+      clearOrderListeners: 'Orders/clearListeners',
     }),
 
     getItemName(itemId) {

@@ -112,25 +112,24 @@ export default {
       try {
         console.log('🚪 User initiated sign out from avatar menu')
 
-        // Clear Vuex store state first
+        // Clear Vuex store state (without clearing listeners since DB is publicly readable)
         const modules = [
           { name: 'Users', action: 'clearUser' },
-          { name: 'Menus', action: 'clearState' },
-          { name: 'Orders', action: 'clearState' },
-          { name: 'Consumers', action: 'clearState' },
-          { name: 'Items', action: 'clearState' },
+          { name: 'Menus', action: 'clearData' },
+          { name: 'Orders', action: 'clearData' },
+          { name: 'Items', action: 'clearData' },
         ]
 
         for (const module of modules) {
           try {
             await store.dispatch(`${module.name}/${module.action}`)
-            console.log(`✅ ${module.name} module cleared`)
+            console.log(`✅ ${module.name} module data cleared`)
           } catch (error) {
             console.warn(`⚠️ Could not clear ${module.name}:`, error.message)
           }
         }
 
-        // Sign out from Firebase Auth (without terminating Firestore)
+        // Sign out from Firebase Auth
         console.log('🔐 Signing out from Firebase Auth...')
         await firebaseSignOut(auth)
         console.log('✅ Firebase Auth sign out successful')
@@ -158,22 +157,10 @@ export default {
           console.log(`🗑️ Removed localStorage: ${key}`)
         })
 
-        // Wait a moment for cleanup to complete
-        await new Promise(resolve => setTimeout(resolve, 300))
-
-        // Navigate to login with fallback
+        // Navigate to login
         console.log('🔄 Redirecting to login...')
+        await router.push({ name: 'login' })
 
-        try {
-          await router.push({ name: 'login' })
-        } catch (routerError) {
-          console.log(
-            'Router navigation failed, using location redirect:',
-            routerError
-          )
-          // Fallback to direct location change
-          window.location.href = '/'
-        }
       } catch (error) {
         console.error('❌ Error signing out:', error)
 

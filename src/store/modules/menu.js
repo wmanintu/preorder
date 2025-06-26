@@ -413,6 +413,45 @@ const actions = {
     commit('setUnsubMenuOne', null)
     commit('setUnsubMenuTwo', null)
   },
+
+  // Clear only data during sign out (listeners remain active since DB is publicly readable)
+  clearData({ commit }) {
+    console.log('Clearing menu data...')
+
+    // Clear state data only, keep listeners active
+    commit('setMenus', [])
+    commit('setMenu', { id: '', data: { name: '', desc: '' } })
+    commit('setLoading', false)
+    commit('setMenuLoading', false)
+  },
+
+  // Clear listeners during component unmount
+  clearListeners({ commit, state }) {
+    console.log('Clearing menu listeners...')
+
+    // Unsubscribe from active listeners
+    if (state.unsubMenuOne) {
+      try {
+        state.unsubMenuOne()
+        console.log('Menu listener 1 unsubscribed')
+      } catch (error) {
+        console.error('Error unsubscribing menu listener 1:', error)
+      }
+    }
+
+    if (state.unsubMenuTwo) {
+      try {
+        state.unsubMenuTwo()
+        console.log('Menu listener 2 unsubscribed')
+      } catch (error) {
+        console.error('Error unsubscribing menu listener 2:', error)
+      }
+    }
+
+    // Clear listener references
+    commit('setUnsubMenuOne', null)
+    commit('setUnsubMenuTwo', null)
+  },
 }
 
 // mutations
