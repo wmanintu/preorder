@@ -141,10 +141,11 @@ export default {
           updated_date: new Date().toISOString(),
         })
 
-        // Update user in Vuex store
+        // Update user in Vuex store with both photo_url and photoURL for consistency
         this.$store.commit('Users/setUser', {
           ...this.user,
-          photoURL: photoURL,
+          photo_url: photoURL, // Firestore field
+          photoURL: photoURL, // Firebase Auth field
         })
 
         this.$toast.success('Profile image updated successfully!')

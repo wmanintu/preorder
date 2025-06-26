@@ -37,8 +37,11 @@ export async function uploadProfileImage(file, userId) {
       )
     }
 
+    // Clean up old profile images before uploading new one
+    await cleanupOldProfileImages(userId)
+
     // Create storage reference
-    const fileExtension = file.name.split('.').pop()
+    const fileExtension = file.name.split('.').pop().toLowerCase()
     const storageRef = ref(storage, `users/${userId}/profile.${fileExtension}`)
 
     // Upload file
@@ -64,29 +67,72 @@ export async function uploadProfileImage(file, userId) {
 }
 
 /**
+ * Clean up old profile images before uploading new one
+ * This ensures only the latest profile image exists
+ * @param {string} userId - The user's ID
+ */
+async function cleanupOldProfileImages(userId) {
+  const extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp']
+
+  console.log('🧹 Cleaning up old profile images...')
+
+  for (const ext of extensions) {
+    try {
+      const oldRef = ref(storage, `users/${userId}/profile.${ext}`)
+      await deleteObject(oldRef)
+      console.log(`🗑️ Deleted old profile image: profile.${ext}`)
+    } catch (error) {
+      // Silently ignore errors for non-existent files
+      if (error.code !== 'storage/object-not-found') {
+        console.log(`⚠️ Could not delete profile.${ext}:`, error.message)
+      }
+    }
+  }
+}
+
+/**
  * Delete user's current profile image
  * @param {string} userId - The user's ID
- * @param {string} photoURL - Current photo URL to determine file extension
+ * @param {string} photoURL - Current photo URL to determine file extension (optional)
  */
-export async function deleteProfileImage(userId, photoURL) {
+export async function deleteProfileImage(userId, photoURL = null) {
   try {
-    if (!photoURL) return
+    console.log('🗑️ Deleting profile image...')
 
-    // Extract file extension from URL or use common extensions
-    const extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp']
+    // If photoURL is provided, try to extract the extension
+    let targetExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp']
 
-    for (const ext of extensions) {
+    if (photoURL) {
+      // Try to extract file extension from URL
+      const urlMatch = photoURL.match(/profile\.([a-zA-Z0-9]+)/)
+      if (urlMatch && urlMatch[1]) {
+        const extractedExt = urlMatch[1].toLowerCase()
+        // Put the extracted extension first in the list
+        targetExtensions = [
+          extractedExt,
+          ...targetExtensions.filter(ext => ext !== extractedExt),
+        ]
+      }
+    }
+
+    let deleted = false
+    for (const ext of targetExtensions) {
       try {
         const storageRef = ref(storage, `users/${userId}/profile.${ext}`)
         await deleteObject(storageRef)
-        console.log(`Profile image deleted successfully: profile.${ext}`)
-        break
+        console.log(`✅ Profile image deleted successfully: profile.${ext}`)
+        deleted = true
+        break // Stop after first successful deletion
       } catch (error) {
         // Continue to next extension if file doesn't exist
         if (error.code !== 'storage/object-not-found') {
-          console.error(`Error deleting profile.${ext}:`, error)
+          console.error(`❌ Error deleting profile.${ext}:`, error)
         }
       }
+    }
+
+    if (!deleted) {
+      console.log('ℹ️ No profile image found to delete')
     }
   } catch (error) {
     console.error('Error deleting profile image:', error)
