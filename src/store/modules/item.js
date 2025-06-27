@@ -30,13 +30,9 @@ const state = {
 
 // getters
 const getters = {
-  getItems(state) {
-    return state.items
-  },
+  getItems: state => state.items,
 
-  isLoading(state) {
-    return state.loading
-  },
+  isLoading: state => state.loading,
 
   UserMenuItems(state, getters, rootState) {
     // Early return if no user is logged in
@@ -269,16 +265,11 @@ const actions = {
       try {
         state.unsubItems()
         commit('setUnsubItems', null)
-      } catch (error) {
-        console.warn('Error cleaning up existing items listener:', error)
-      }
+      } catch {}
     }
 
     // Validate menuId
-    if (!menuId) {
-      console.error('Menu ID is required for setItemsListener')
-      return
-    }
+    if (!menuId) return
 
     // Set loading state if you have one
     commit('setLoading', true)
@@ -335,9 +326,7 @@ const actions = {
         state.unsubItems()
         commit('setUnsubItems', null)
         console.log('Items listener unsubscribed successfully')
-      } catch (error) {
-        console.error('Error unsubscribing from items listener:', error)
-      }
+      } catch {}
     }
     commit('clearItemsState')
   },
@@ -354,10 +343,7 @@ const actions = {
       try {
         state.unsubItems()
         commit('setUnsubItems', null)
-        console.log('Items listeners cleared')
-      } catch (error) {
-        console.error('Error clearing items listeners:', error)
-      }
+      } catch {}
     }
   },
 
@@ -453,9 +439,7 @@ const actions = {
       try {
         state.unsubItems()
         console.log('Items listener unsubscribed')
-      } catch (error) {
-        console.error('Error unsubscribing items listener:', error)
-      }
+      } catch {}
     }
 
     // Clear state

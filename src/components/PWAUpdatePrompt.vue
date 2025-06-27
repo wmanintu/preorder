@@ -30,20 +30,10 @@
           :disabled="updating"
           variant="elevated"
           size="large"
-          class="text-none font-weight-medium mr-2"
+          class="text-none font-weight-medium"
+          block
         >
           Update Now
-        </v-btn>
-
-        <!-- Emergency escape button for stuck states -->
-        <v-btn
-          @click="forceRefresh"
-          :disabled="updating"
-          variant="outlined"
-          size="large"
-          class="text-none"
-        >
-          Force Refresh
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -71,85 +61,48 @@
   </v-overlay>
 </template>
 
-<script>
+<script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import {
   registerPWA,
   updateApp as updatePWAApp,
   cleanup,
-  clearStuckPWAState,
 } from '../utils/pwa.js'
 
-export default {
-  name: 'PWAUpdatePrompt',
-  setup() {
-    const showUpdatePrompt = ref(false)
-    const updating = ref(false)
+const showUpdatePrompt = ref(false)
+const updating = ref(false)
 
-    const updateApp = async () => {
-      updating.value = true
-      console.log('🚀 User initiated app update')
-
-      try {
-        await updatePWAApp()
-      } catch (error) {
-        console.error('Update failed:', error)
-        // Force hard refresh as fallback
-        window.location.replace(window.location.href + '?t=' + Date.now())
-      }
-    }
-
-    const forceRefresh = async () => {
-      updating.value = true
-      console.log('🧹 User forced refresh - clearing PWA state')
-
-      try {
-        await clearStuckPWAState()
-        // Force hard refresh with cache bypass
-        window.location.replace(window.location.href + '?nocache=' + Date.now())
-      } catch (error) {
-        console.error('Force refresh failed:', error)
-        window.location.reload(true)
-      }
-    }
-
-    let cleanupFunction = null
-
-    onMounted(() => {
-      // Register PWA with callback to show update prompt
-      registerPWA(() => {
-        showUpdatePrompt.value = true
-
-        // Disable browser back button during update
-        window.history.pushState(null, null, window.location.pathname)
-        const preventBack = () => {
-          if (showUpdatePrompt.value) {
-            window.history.pushState(null, null, window.location.pathname)
-          }
-        }
-        window.addEventListener('popstate', preventBack)
-
-        // Store cleanup function
-        cleanupFunction = () => {
-          window.removeEventListener('popstate', preventBack)
-        }
-      })
-    })
-
-    onUnmounted(() => {
-      // Clean up PWA resources
-      cleanup()
-      if (cleanupFunction) {
-        cleanupFunction()
-      }
-    })
-
-    return {
-      showUpdatePrompt,
-      updating,
-      updateApp,
-      forceRefresh,
-    }
-  },
+const updateApp = async () => {
+  updating.value = true
+  try {
+    await updatePWAApp()
+  } catch (error) {
+    // Fallback: force reload with cache busting
+    window.location.replace(window.location.pathname + '?cb=' + Date.now())
+  }
 }
+
+let cleanupFunction = null
+
+onMounted(() => {
+  registerPWA(() => {
+    showUpdatePrompt.value = true
+    // Prevent browser back navigation during update
+    window.history.pushState(null, '', window.location.pathname)
+    const preventBack = () => {
+      if (showUpdatePrompt.value) {
+        window.history.pushState(null, '', window.location.pathname)
+      }
+    }
+    window.addEventListener('popstate', preventBack)
+    cleanupFunction = () => {
+      window.removeEventListener('popstate', preventBack)
+    }
+  })
+})
+
+onUnmounted(() => {
+  cleanup()
+  if (cleanupFunction) cleanupFunction()
+})
 </script>

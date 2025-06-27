@@ -2,7 +2,7 @@
 import menuApi from '../../api/menu.js'
 import logApi from '../../api/log.js'
 import { menusCollection, db } from '../../config/firebase'
-import { query, orderBy, onSnapshot, doc, where } from 'firebase/firestore'
+import { query, orderBy, onSnapshot, doc } from 'firebase/firestore'
 
 // initial state
 const state = {
@@ -103,7 +103,6 @@ const actions = {
     commit('setLoading', true)
 
     // Create query to get only active menus
-    // Use created_date for new schema, fallback to timestamp for legacy
     const menusQuery = query(menusCollection, orderBy('created_date', 'desc'))
 
     let unsubMenuOne = onSnapshot(
@@ -178,14 +177,16 @@ const actions = {
     )
     commit('setUnsubMenuOne', unsubMenuOne)
   },
-  unsubMenusListener({ state }) {
+  unsubMenusListener({ state, commit }) {
     if (state.unsubMenuOne && typeof state.unsubMenuOne === 'function') {
       state.unsubMenuOne()
+      commit('setUnsubMenuOne', null)
     }
   },
-  unsubMenuListener({ state }) {
+  unsubMenuListener({ state, commit }) {
     if (state.unsubMenuTwo && typeof state.unsubMenuTwo === 'function') {
       state.unsubMenuTwo()
+      commit('setUnsubMenuTwo', null)
     }
   },
   setMenuListener({ commit }, menuId) {
@@ -465,25 +466,14 @@ const mutations = {
   setMenuLoading(state, loading) {
     state.menuLoading = loading
   },
-  addedMenu(state, newMenu) {
-    state.menus.unshift(newMenu)
-  },
-  modifiedMenu(state, newMenu) {
-    let index = state.menus.findIndex(element => element.id === newMenu.id)
-    state.menus[index] = Object.assign(state.menus[index], newMenu)
-  },
-  removedMenu(state, menuId) {
-    let index = state.menus.findIndex(element => element.id === menuId)
-    state.menus.splice(index, 1)
-  },
   setMenu(state, menu) {
     state.menu = menu
   },
-  setUnsubMenuOne(state, data) {
-    state.unsubMenuOne = data
+  setUnsubMenuOne(state, fn) {
+    state.unsubMenuOne = fn
   },
-  setUnsubMenuTwo(state, data) {
-    state.unsubMenuTwo = data
+  setUnsubMenuTwo(state, fn) {
+    state.unsubMenuTwo = fn
   },
 }
 

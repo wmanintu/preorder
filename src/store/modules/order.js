@@ -135,21 +135,15 @@ const processOrderSnapshots = async snapshot => {
 
 const state = {
   orders: [],
-  rawOrders: [], // Individual order documents with IDs
+  rawOrders: [],
   unsubOrdersListener: null,
   unsubOrdersItemListener: null,
   loading: false,
 }
 
 const getters = {
-  getOrders(state) {
-    return state.orders
-  },
-
-  isLoading(state) {
-    return state.loading
-  },
-
+  getOrders: state => state.orders,
+  isLoading: state => state.loading,
   getOrdersWithUsers(state) {
     // Return orders that have user data attached
     return state.orders.filter(order => order.user)
@@ -495,12 +489,9 @@ const actions = {
       try {
         state.unsubOrdersListener()
         commit('setUnsubOrdersListener', null)
-        console.log('Orders listener unsubscribed successfully')
-      } catch (error) {
-        console.error('Error unsubscribing from orders listener:', error)
-      }
+      } catch {}
     }
-    commit('clearItemsState')
+    commit('clearOrdersState')
   },
 
   // Clear orders listeners and state during sign out
@@ -510,16 +501,12 @@ const actions = {
     // Use existing unsubscribe actions
     try {
       dispatch('unsubOrdersListener')
-    } catch (error) {
-      console.error('Error unsubscribing orders listeners:', error)
-    }
-
-    // Clear state
+    } catch {}
     commit('setOrders', [])
-    commit('setOrder', {})
-    commit('setItemsState', [])
+    commit('setRawOrders', [])
     commit('setUnsubOrdersListener', null)
     commit('setUnsubOrdersItemListener', null)
+    commit('setLoading', false)
   },
 
   // Clear only the data (for sign out)
@@ -535,18 +522,13 @@ const actions = {
       try {
         state.unsubOrdersListener()
         commit('setUnsubOrdersListener', null)
-        console.log('Orders listeners cleared')
-      } catch (error) {
-        console.error('Error clearing orders listeners:', error)
-      }
+      } catch {}
     }
     if (state.unsubOrdersItemListener) {
       try {
         state.unsubOrdersItemListener()
         commit('setUnsubOrdersItemListener', null)
-      } catch (error) {
-        console.error('Error clearing orders item listeners:', error)
-      }
+      } catch {}
     }
   },
 }
@@ -562,11 +544,11 @@ const mutations = {
     state.orders = []
     state.rawOrders = []
   },
-  setUnsubOrdersListener(state, data) {
-    state.unsubOrdersListener = data
+  setUnsubOrdersListener(state, fn) {
+    state.unsubOrdersListener = fn
   },
-  setUnsubOrdersItemListener(state, data) {
-    state.unsubOrdersItemListener = data
+  setUnsubOrdersItemListener(state, fn) {
+    state.unsubOrdersItemListener = fn
   },
   setLoading(state, loading) {
     state.loading = loading
