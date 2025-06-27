@@ -7,11 +7,11 @@
         md="6"
         lg="5"
         xl="4"
-        class="d-flex flex-column bg-surface"
+        class="d-flex flex-column"
         style="min-height: 100vh"
       >
         <!-- Preorder Banner -->
-        <div class="pa-6 flex-shrink-0">
+        <div class="position-absolute">
           <PreorderBanner />
         </div>
 
@@ -107,7 +107,7 @@
                   :class="{ 'text-medium-emphasis': isLoading }"
                   :style="{ pointerEvents: isLoading ? 'none' : 'auto' }"
                 >
-                  Sign in here
+                  Sign in
                 </router-link>
               </span>
             </div>

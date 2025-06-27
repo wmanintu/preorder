@@ -3,6 +3,8 @@ import { auth } from './firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
+import ForgotPassword from '../views/ForgotPassword.vue'
+import ResetPassword from '../views/ResetPassword.vue'
 import MenuList from '../views/MenuList.vue'
 import CreateMenuForm from '../views/CreateMenuForm.vue'
 import UpdateMenuForm from '../views/UpdateMenuForm.vue'
@@ -21,6 +23,18 @@ const routes = [
     path: '/register',
     name: 'register',
     component: Register,
+    meta: { requiresGuest: true }, // Only allow if not authenticated
+  },
+  {
+    path: '/forgot-password',
+    name: 'forgot-password',
+    component: ForgotPassword,
+    meta: { requiresGuest: true }, // Only allow if not authenticated
+  },
+  {
+    path: '/reset-password',
+    name: 'reset-password',
+    component: ResetPassword,
     meta: { requiresGuest: true }, // Only allow if not authenticated
   },
   {

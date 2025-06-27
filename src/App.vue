@@ -44,12 +44,24 @@ export default {
     ...mapState('Users', ['user', 'loading']),
     showNav() {
       if (!this.$route) return false
-      return this.$route.name !== 'login' && this.$route.name !== 'register'
+      const guestPages = [
+        'login',
+        'register',
+        'forgot-password',
+        'reset-password',
+      ]
+      return !guestPages.includes(this.$route.name)
     },
     showFooter() {
-      // Hide footer on login and register pages
+      // Hide footer on guest pages (login, register, forgot-password, reset-password)
       if (!this.$route) return false
-      return this.$route.name !== 'login' && this.$route.name !== 'register'
+      const guestPages = [
+        'login',
+        'register',
+        'forgot-password',
+        'reset-password',
+      ]
+      return !guestPages.includes(this.$route.name)
     },
     userLoading() {
       return this.loading

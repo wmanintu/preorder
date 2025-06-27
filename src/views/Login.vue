@@ -7,11 +7,11 @@
         md="6"
         lg="5"
         xl="4"
-        class="d-flex flex-column bg-surface"
+        class="d-flex flex-column"
         style="min-height: 100vh"
       >
         <!-- Preorder Banner -->
-        <div class="pa-6 flex-shrink-0">
+        <div class="position-absolute">
           <PreorderBanner />
         </div>
 
@@ -37,22 +37,39 @@
                 required
                 class="mb-4"
                 @input="clearError('email')"
+                placeholder="you@example.com"
               />
 
-              <v-text-field
-                v-model="password"
-                label="Password"
-                :type="showPassword ? 'text' : 'password'"
-                variant="outlined"
-                density="comfortable"
-                :disabled="isLoading"
-                :error-messages="errors.password"
-                required
-                :append-inner-icon="showPassword ? 'mdi-eye' : 'mdi-eye-off'"
-                @click:append-inner="togglePasswordVisibility"
-                @input="clearError('password')"
-                class="mb-4"
-              />
+              <!-- Password Field with Forgot Password Link -->
+              <div class="mb-4">
+                <div class="d-flex justify-space-between align-center mb-2">
+                  <label class="text-body-2 text-medium-emphasis"
+                    >Password</label
+                  >
+                  <router-link
+                    :to="{ name: 'forgot-password' }"
+                    class="text-primary text-decoration-none text-caption"
+                    :class="{ 'text-medium-emphasis': isLoading }"
+                    :style="{ pointerEvents: isLoading ? 'none' : 'auto' }"
+                  >
+                    Forgot Password?
+                  </router-link>
+                </div>
+                <v-text-field
+                  v-model="password"
+                  :type="showPassword ? 'text' : 'password'"
+                  variant="outlined"
+                  density="comfortable"
+                  :disabled="isLoading"
+                  :error-messages="errors.password"
+                  required
+                  :append-inner-icon="showPassword ? 'mdi-eye' : 'mdi-eye-off'"
+                  @click:append-inner="togglePasswordVisibility"
+                  @input="clearError('password')"
+                  hide-details="auto"
+                  placeholder="••••••••"
+                />
+              </div>
 
               <v-btn
                 type="submit"
@@ -77,7 +94,7 @@
                   :class="{ 'text-medium-emphasis': isLoading }"
                   :style="{ pointerEvents: isLoading ? 'none' : 'auto' }"
                 >
-                  Sign up here
+                  Sign up
                 </router-link>
               </span>
             </div>
