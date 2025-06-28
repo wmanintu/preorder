@@ -86,6 +86,18 @@ export default {
     },
   },
 
+  watch: {
+    menuId: {
+      immediate: true,
+      handler(newId) {
+        if (newId) {
+          this.setItemsListener(newId)
+          this.getOrders(newId)
+        }
+      },
+    },
+  },
+
   created() {
     // Fetch items and orders for this menu when component is created
     if (this.menuId) {

@@ -21,7 +21,7 @@
         <router-view></router-view>
       </v-main>
 
-      <Footer v-if="showFooter" />
+      <!-- <Footer v-if="showFooter" /> -->
     </template>
 
     <!-- PWA Update Prompt - Always rendered, controlled by internal state -->

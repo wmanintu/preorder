@@ -66,9 +66,18 @@
     <!-- Actual Menu List -->
     <v-row v-else-if="!loading && menus.length > 0">
       <v-col cols="12">
-        <v-list lines="three">
+        <v-list
+          lines="three"
+          v-model:selected="selectedMenuId"
+          select-strategy="single"
+        >
           <template v-for="(menu, index) in menus" :key="menu.id">
-            <v-list-item @click="goToMenuDetail(menu.id)" :ripple="true">
+            <v-list-item
+              :value="menu.id"
+              active-class="text-pink"
+              @click="goToMenuDetail(menu.id)"
+              :ripple="true"
+            >
               <v-chip
                 v-if="menu.data.active !== undefined"
                 :color="menu.data.active ? 'success' : ''"

@@ -33,6 +33,13 @@ import UserOrdersTab from './UserOrdersTab.vue'
 export default {
   name: 'MenuContent',
 
+  props: {
+    menuId: {
+      type: String,
+      required: true,
+    },
+  },
+
   components: {
     YourMenuTab,
     OrderSummaryTab,
@@ -43,12 +50,6 @@ export default {
     return {
       activeTab: 'your-menu',
     }
-  },
-
-  computed: {
-    menuId() {
-      return this.$route.params.id
-    },
   },
 
   methods: {

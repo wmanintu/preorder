@@ -104,6 +104,12 @@ export default {
   components: {
     MenuEditForm,
   },
+  props: {
+    menuId: {
+      type: String,
+      required: true,
+    },
+  },
   setup() {
     // Access route parameters directly using the Composition API
     const route = useRoute()
@@ -116,13 +122,19 @@ export default {
     }
   },
   computed: {
-    ...mapState('Menus', ['menu']),
-    ...mapState({
-      menuLoading: state => state.Menus.menuLoading,
-    }),
-    ...mapGetters('Menus', ['isMenuActive']),
-    menuId() {
-      return this.$route.params.id
+    // Use the prop directly
+    menu() {
+      // Fetch the menu from the store using menuId
+      return (
+        this.$store.getters['Menus/getMenus'].find(m => m.id === this.menuId) ||
+        {}
+      )
+    },
+    menuLoading() {
+      return this.$store.getters['Menus/isLoading']
+    },
+    isMenuActive() {
+      return this.menu?.data?.active
     },
   },
   created() {

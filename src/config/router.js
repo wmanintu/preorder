@@ -5,12 +5,12 @@ import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
 import ForgotPassword from '../views/ForgotPassword.vue'
 import ResetPassword from '../views/ResetPassword.vue'
-import MenuList from '../views/MenuList.vue'
 import CreateMenuForm from '../views/CreateMenuForm.vue'
 import UpdateMenuForm from '../views/UpdateMenuForm.vue'
 import MenuDetail from '../views/MenuDetail/index.vue'
 import UserProfile from '../views/UserProfile.vue'
 import NotFound from '../views/NotFound.vue'
+import MenuWorkspace from '../views/MenuWorkspace.vue'
 
 const routes = [
   {
@@ -38,15 +38,9 @@ const routes = [
     meta: { requiresGuest: true }, // Only allow if not authenticated
   },
   {
-    path: '/menu-list',
-    name: 'menu-list',
-    component: MenuList,
-    meta: { requiresAuth: true }, // Require authentication
-  },
-  {
-    path: '/menu-list/new',
-    name: 'menu-form-create',
-    component: CreateMenuForm,
+    path: '/menu-workspace',
+    name: 'menu-workspace',
+    component: MenuWorkspace,
     meta: { requiresAuth: true }, // Require authentication
   },
   {
