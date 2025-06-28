@@ -1,32 +1,33 @@
 <template>
-  <v-row class="fill-height flex-nowrap" no-gutters>
-    <!-- Left: Menu List -->
-    <v-col cols="12" md="4" class="pa-0 border-e d-flex flex-column">
-      <v-list
-        class="flex-grow-1 overflow-y-auto"
-        style="min-height: 0; overflow-y: auto"
+  <div>
+    <v-navigation-drawer>
+      <v-list-item title="Menu">
+        <template v-slot:append>
+          <v-btn
+            icon
+            variant="text"
+            size="small"
+            @click="redirect('menu-form-create')"
+            aria-label="Create menu"
+          >
+            <v-icon>mdi-plus</v-icon>
+          </v-btn>
+        </template>
+      </v-list-item>
+      <v-virtual-scroll
+        v-if="!loading && menus.length"
+        :items="menus"
+        :onLoad="loadMoreMenus"
       >
-        <v-list-item title="Menu">
-          <template v-slot:append>
-            <v-btn
-              icon
-              variant="text"
-              size="small"
-              @click="redirect('menu-form-create')"
-              aria-label="Create menu"
-            >
-              <v-icon>mdi-plus</v-icon>
-            </v-btn>
-          </template>
-        </v-list-item>
-        <template v-if="menus.length">
+        <template #default="{ item: menu }">
           <v-list-item
-            v-for="menu in menus"
             :key="menu.id"
             :active="menu.id === selectedMenuId"
             @click="selectMenu(menu.id)"
           >
-            <div class="d-flex align-center justify-between">
+            <div
+              class="d-flex align-center justify-between w-100 position-relative"
+            >
               <span class="text-body-1 font-weight-medium">
                 {{ menu.data?.title || 'Untitled Menu' }}
               </span>
@@ -36,37 +37,39 @@
                 formatTimestamp(menu.data?.created_date || menu.data?.timestamp)
               }}
             </v-list-item-subtitle>
-            <template v-slot:append>
+            <template #append>
               <v-chip
                 v-if="menu.data.active !== undefined"
                 :color="menu.data.active ? 'success' : ''"
                 variant="tonal"
                 size="x-small"
+                style="z-index: 2"
               >
                 {{ menu.data.active ? 'Active' : 'Expired' }}
               </v-chip>
             </template>
           </v-list-item>
         </template>
-        <template v-else>
-          <v-list-item class="text-center text-medium-emphasis py-8">
-            No menus yet
+        <template #empty>
+          <v-list-item class="text-center text-medium-emphasis py-8" />
+        </template>
+        <template #loading>
+          <v-list-item class="text-center text-medium-emphasis py-4">
+            Loading more menus...
           </v-list-item>
         </template>
-      </v-list>
-    </v-col>
+      </v-virtual-scroll>
+    </v-navigation-drawer>
 
     <!-- Right: Menu Detail -->
-    <v-col cols="12" md class="pa-0 d-flex flex-column">
-      <MenuDetail :id="selectedMenuId" v-if="selectedMenuId" />
-      <div
-        v-else
-        class="d-flex align-center justify-center flex-grow-1 text-medium-emphasis"
-      >
-        <span>Select a menu to view details</span>
-      </div>
-    </v-col>
-  </v-row>
+    <MenuDetail :id="selectedMenuId" v-if="selectedMenuId" />
+    <div
+      v-else
+      class="d-flex align-center justify-center flex-grow-1 text-medium-emphasis"
+    >
+      <span>Select a menu to view details</span>
+    </div>
+  </div>
 </template>
 
 <script>
@@ -79,6 +82,9 @@ export default {
   data() {
     return {
       selectedMenuId: null,
+      page: 1,
+      pageSize: 20,
+      loadingMore: false,
     }
   },
   computed: {
@@ -106,7 +112,7 @@ export default {
     },
   },
   created() {
-    this.setMenusListener()
+    this.setMenusListener({ page: this.page, pageSize: this.pageSize })
     document.body.style.overflow = 'hidden'
   },
   beforeUnmount() {
@@ -122,6 +128,18 @@ export default {
     },
     selectMenu(menuId) {
       this.selectedMenuId = menuId
+    },
+    async loadMoreMenus({ done }) {
+      if (this.loadingMore) return
+      this.loadingMore = true
+      this.page += 1
+      await this.setMenusListener({
+        page: this.page,
+        pageSize: this.pageSize,
+        append: true,
+      })
+      this.loadingMore = false
+      done()
     },
     formatTimestamp(timestamp) {
       if (timestamp && timestamp.seconds) {

@@ -128,7 +128,7 @@ router.beforeEach(async (to, from, next) => {
     console.log(
       'Redirecting to menu-list - user is authenticated but trying to access guest-only route'
     )
-    next({ name: 'menu-list' })
+    next({ name: 'menu-workspace' })
     return
   }
 

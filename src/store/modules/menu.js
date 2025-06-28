@@ -2,7 +2,14 @@
 import menuApi from '../../api/menu.js'
 import logApi from '../../api/log.js'
 import { menusCollection, db } from '../../config/firebase'
-import { query, orderBy, onSnapshot, doc } from 'firebase/firestore'
+import {
+  query,
+  orderBy,
+  onSnapshot,
+  doc,
+  limit,
+  startAfter,
+} from 'firebase/firestore'
 
 // initial state
 const state = {
@@ -16,6 +23,7 @@ const state = {
       desc: '',
     },
   },
+  lastVisible: null, // Track last visible doc for pagination
   unsubMenuOne: null,
   unsubMenuTwo: null,
 }
@@ -36,6 +44,9 @@ const getters = {
   },
   isMenuActive(state) {
     return state.menu?.data?.active === true
+  },
+  getLastVisible(state) {
+    return state.lastVisible
   },
 }
 
@@ -99,22 +110,41 @@ const actions = {
       throw error
     }
   },
-  setMenusListener({ commit }) {
+  setMenusListener(
+    { commit, state },
+    { page = 1, pageSize = 20, append = false } = {}
+  ) {
     commit('setLoading', true)
-
-    // Create query to get only active menus
-    const menusQuery = query(menusCollection, orderBy('created_date', 'desc'))
-
+    let menusQuery
+    if (append && state.lastVisible) {
+      menusQuery = query(
+        menusCollection,
+        orderBy('created_date', 'desc'),
+        startAfter(state.lastVisible),
+        limit(pageSize)
+      )
+    } else {
+      menusQuery = query(
+        menusCollection,
+        orderBy('created_date', 'desc'),
+        limit(pageSize)
+      )
+    }
     let unsubMenuOne = onSnapshot(
       menusQuery,
       snapshot => {
-        let menus = []
-        snapshot.forEach(doc => {
+        let menus = append ? [...state.menus] : []
+        let docs = snapshot.docs
+        docs.forEach(doc => {
           const data = doc.data()
 
           menus.push({ id: doc.id, data })
         })
         commit('setMenus', menus)
+        commit(
+          'setLastVisible',
+          docs.length ? docs[docs.length - 1] : state.lastVisible
+        )
         commit('setLoading', false)
       },
       error => {
@@ -468,6 +498,9 @@ const mutations = {
   },
   setMenu(state, menu) {
     state.menu = menu
+  },
+  setLastVisible(state, doc) {
+    state.lastVisible = doc
   },
   setUnsubMenuOne(state, fn) {
     state.unsubMenuOne = fn
