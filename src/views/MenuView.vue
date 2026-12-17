@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { onSnapshot, orderBy, query } from 'firebase/firestore'
 import { useAuthStore } from '../stores/auth'
@@ -126,14 +126,22 @@ function resetQty() {
   Object.keys(qty).forEach((k) => delete qty[k])
   Object.assign(qty, myOrder.value?.lines || {})
   note.value = myOrder.value?.note || ''
+  noteOpen.value = false
   dirty.value = false
 }
 
 // An optional note with the order ("no cilantro", "less spicy").
 const note = ref('')
+const noteOpen = ref(false) // the note box in the order bar is showing
+const noteInput = ref(null)
 function setNote(value) {
   note.value = value
   dirty.value = true
+}
+async function openNote() {
+  noteOpen.value = true
+  await nextTick()
+  noteInput.value?.focus()
 }
 
 // Load the saved order into the form, unless the user is in the middle of editing.
@@ -169,6 +177,7 @@ async function submitOrder() {
       await saveOrder(props.id, uid.value, { lines, note: note.value.trim(), displayName }, !!myOrder.value)
       showFlash('Order saved!')
     }
+    noteOpen.value = false
     dirty.value = false
   } catch (err) {
     orderError.value = err.code === 'permission-denied' ? 'Pre-orders are closed.' : err.message
@@ -744,22 +753,6 @@ async function removeMyItem(item) {
               <i class="bi bi-plus-circle me-1"></i>Something missing? Add an item
             </button>
 
-            <!-- Your note with the order: only once you've picked something -->
-            <div v-if="uid && open && myItemCount > 0" class="form-floating mt-3">
-              <input
-                id="order-note"
-                class="form-control"
-                placeholder=" "
-                maxlength="200"
-                :value="note"
-                @input="setNote($event.target.value)"
-              />
-              <label for="order-note">Note (optional), e.g. no cilantro, less spicy</label>
-            </div>
-            <div v-else-if="uid && !open && myOrder?.note" class="small text-body-secondary mt-3">
-              <i class="bi bi-chat-left-text me-1"></i>Your note: {{ myOrder.note }}
-            </div>
-
             <!-- Bottom bar: stays in view while scrolling a long menu -->
             <div class="sticky-bottom bg-body border-top mt-4 py-3">
               <!-- Signed out: read-only, with a way in. -->
@@ -793,6 +786,31 @@ async function removeMyItem(item) {
                   </template>
                   <span v-else-if="myOrder?.paid" class="badge bg-success-subtle text-success-emphasis border border-success-subtle fs-6"><i class="bi bi-check-lg me-1"></i>Paid</span>
                   <span v-else class="small text-body-secondary">Not paid yet</span>
+                </div>
+
+                <!-- Your note: part of your order, next to its total and save button -->
+                <template v-if="open && myItemCount > 0">
+                  <input
+                    v-if="noteOpen"
+                    ref="noteInput"
+                    class="form-control form-control-sm mt-2"
+                    maxlength="200"
+                    placeholder="Note, e.g. no cilantro, less spicy"
+                    aria-label="Note with your order"
+                    :value="note"
+                    @input="setNote($event.target.value)"
+                    @keydown.enter="!saving && submitOrder()"
+                  />
+                  <div v-else-if="note" class="small mt-2 d-flex gap-2" style="min-width: 0">
+                    <span class="text-body-secondary text-truncate"><i class="bi bi-chat-left-text me-1"></i>{{ note }}</span>
+                    <button class="btn btn-link btn-sm p-0 text-decoration-none flex-shrink-0" @click="openNote">Edit</button>
+                  </div>
+                  <button v-else class="btn btn-link btn-sm p-0 mt-2 text-decoration-none" @click="openNote">
+                    <i class="bi bi-plus-circle me-1"></i>Add a note
+                  </button>
+                </template>
+                <div v-else-if="!open && myOrder?.note" class="small text-body-secondary mt-2 text-truncate">
+                  <i class="bi bi-chat-left-text me-1"></i>{{ myOrder.note }}
                 </div>
               </template>
             </div>

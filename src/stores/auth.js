@@ -5,6 +5,7 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   createUserWithEmailAndPassword,
   updateProfile,
   signOut as firebaseSignOut,
@@ -80,7 +81,15 @@ export const useAuthStore = defineStore('auth', () => {
     await setDoc(doc(db, 'users', auth.currentUser.uid), { photoData: dataUrl }, { merge: true })
   }
 
-  return {
+  /**
+   * Email a password-reset link (Firebase sends it and hosts the reset page).
+   * The link's Continue button brings the person back to the sign-in page.
+   */
+  async function sendPasswordReset(email) {
+    await sendPasswordResetEmail(auth, email, { url: `${window.location.origin}/login` })
+  }
+
+  return { sendPasswordReset,
     user,
     ready,
     init,

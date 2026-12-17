@@ -97,9 +97,7 @@ async function signOut() {
       <!-- Signed out: browsing only. -->
       <template v-else>
         <ThemeToggle class="ms-auto me-2" />
-        <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="btn btn-sm btn-primary">
-          <i class="bi bi-box-arrow-in-right me-1"></i>Sign in
-        </RouterLink>
+        <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="nav-link px-2 pe-0">Sign in</RouterLink>
       </template>
     </div>
   </nav>
