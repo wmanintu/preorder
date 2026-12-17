@@ -1,28 +1,191 @@
 rules_version = '2';
+
+// Security rules for the pre-order app.
+// Data model:
+//   users/{uid}
+//   menus/{menuId}                 ownerId, title, visibility ('public'|'private'), status ('open'|'closed'), closesAt (or null: no deadline), friendsCanAddItems
+//   menus/{menuId}/items/{itemId}  name, description, priceCents, position (+ addedBy, addedAt if a friend added it)
+//   menus/{menuId}/members/{uid}   inviteCode (private menus only)
+//   menus/{menuId}/orders/{uid}    lines (itemId -> quantity), note (optional), displayName, updatedAt, paid
+//                                  (older orders may still have totalCents/priceSnapshot: ignored)
+//   menuSecrets/{menuId}           ownerId, inviteCode
+//   templates/{templateId}         ownerId, title, items
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow anyone to read, but only authenticated users to write
-    match /menus/{menu} {
-      allow read: if true;
-      allow write: if request.auth.uid != null;
+
+    function signedIn() {
+      return request.auth != null;
     }
-    match /items/{item} {
-      allow read: if true;
-      allow write: if request.auth.uid != null;
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
     }
-    match /consumers/{consumer} {
-      allow read: if true;
-      allow write: if request.auth.uid != null;
+
+    function menu(menuId) {
+      return get(/databases/$(database)/documents/menus/$(menuId)).data;
     }
-    match /orders/{order} {
-      allow read: if true;
-      allow write: if request.auth.uid != null;
+
+    function isOwner(menuId) {
+      return signedIn() && menu(menuId).ownerId == request.auth.uid;
     }
-    match /users/{userId} {
-      // Users can read all user documents for order display purposes
-      // but can only write to their own user document
-      allow read: if true;
-      allow write: if request.auth.uid == userId;
+
+    function isMember(menuId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/menus/$(menuId)/members/$(request.auth.uid));
+    }
+
+    function canView(menuId) {
+      let m = menu(menuId);
+      return signedIn()
+        && (m.visibility == 'public' || m.ownerId == request.auth.uid || isMember(menuId));
+    }
+
+    // Orders can only be changed while the menu is open and before its deadline.
+    function isOpen(menuId) {
+      let m = menu(menuId);
+      // closesAt is null for menus with no deadline: open until the owner closes them.
+      return m.status == 'open'
+        && (m.get('closesAt', null) == null || request.time < m.closesAt);
+    }
+
+    // Friends may add items unless the owner turned it off (menus made before this
+    // setting existed don't have the field: allowed).
+    function friendsCanAdd(menuId) {
+      return menu(menuId).get('friendsCanAddItems', true) == true;
+    }
+
+    // An order holds only quantities: 1 to 99 of each item, at most 100 different items,
+    // plus an optional note ("no cilantro") of up to 200 characters.
+    // Money is never stored. The app works it out from these quantities and the menu's
+    // prices, so a made-up total or price can't get in. (Quantities for items that aren't
+    // on the menu are allowed but count for nothing.)
+    function validOrder(d) {
+      return d.lines is map && d.lines.size() >= 1 && d.lines.size() <= 100
+        && d.lines.values().hasOnly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99])
+        && d.displayName is string && d.displayName.size() <= 100
+        && (!('note' in d) || (d.note is string && d.note.size() <= 200))
+        && d.updatedAt == request.time
+        && !('totalCents' in d) && !('priceSnapshot' in d);
+    }
+
+    function validItem(d) {
+      return d.name is string && d.name.size() >= 1 && d.name.size() <= 80
+        && d.description is string && d.description.size() <= 300
+        && d.priceCents is int && d.priceCents >= 0 && d.priceCents <= 100000000
+        && d.position is int;
+    }
+
+    // photoData: a small JPEG data URL made in the browser (no Firebase Storage needed).
+    function validProfile(d) {
+      return (!('displayName' in d) || (d.displayName is string && d.displayName.size() <= 60))
+        && (!('photoData' in d) || d.photoData == null
+            || (d.photoData is string
+                && d.photoData.size() < 300000
+                && d.photoData.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')));
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if isSelf(uid) && validProfile(request.resource.data);
+    }
+
+    match /menus/{menuId} {
+      // Public menus can be browsed without signing in (read-only).
+      // Private menus: only the owner and people who joined with the invite link.
+      allow read: if resource.data.visibility == 'public'
+        || (signedIn()
+            && (resource.data.ownerId == request.auth.uid || isMember(menuId)));
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.visibility in ['public', 'private'];
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.visibility in ['public', 'private']
+        // Closing, reopening and changing the deadline: open/closed, and a time or none.
+        && request.resource.data.get('status', 'open') in ['open', 'closed']
+        && (request.resource.data.get('closesAt', null) == null
+            || request.resource.data.closesAt is timestamp);
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+
+      match /items/{itemId} {
+        // Items of a public menu are visible to signed-out visitors too.
+        allow read: if menu(menuId).visibility == 'public' || canView(menuId);
+        // The owner: anything. getAfter, because the menu and its items are created in
+        // the same batch, so check the menu as it will be once the batch is written.
+        // Friends: may add an item to an open menu (unless the owner turned that off),
+        // and change or remove only the items they added, while the menu is open.
+        allow create: if signedIn()
+          && (getAfter(/databases/$(database)/documents/menus/$(menuId)).data.ownerId == request.auth.uid
+              || (canView(menuId) && isOpen(menuId) && friendsCanAdd(menuId)
+                  && request.resource.data.keys().hasOnly(
+                       ['name', 'description', 'priceCents', 'position', 'addedBy', 'addedAt'])
+                  && request.resource.data.addedBy == request.auth.uid
+                  && request.resource.data.addedAt == request.time
+                  && validItem(request.resource.data)));
+        allow update: if signedIn()
+          && (getAfter(/databases/$(database)/documents/menus/$(menuId)).data.ownerId == request.auth.uid
+              || (resource.data.get('addedBy', null) == request.auth.uid
+                  && canView(menuId) && isOpen(menuId)
+                  && request.resource.data.diff(resource.data).affectedKeys()
+                       .hasOnly(['name', 'description', 'priceCents'])
+                  && validItem(request.resource.data)));
+        allow delete: if isOwner(menuId)
+          || (signedIn() && resource.data.get('addedBy', null) == request.auth.uid && isOpen(menuId));
+      }
+
+      // Joining a private menu requires the invite code from the owner's link.
+      match /members/{uid} {
+        allow read: if isSelf(uid) || isOwner(menuId);
+        allow create: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['uid', 'inviteCode', 'joinedAt'])
+          && request.resource.data.uid == uid
+          && exists(/databases/$(database)/documents/menuSecrets/$(menuId))
+          && request.resource.data.inviteCode
+             == get(/databases/$(database)/documents/menuSecrets/$(menuId)).data.inviteCode;
+        allow delete: if isSelf(uid) || isOwner(menuId);
+      }
+
+      // One order document per person per menu (document id = the person's uid).
+      // Signed-in people who can see the menu can see the orders (it's a close-friends app).
+      // Signed-out visitors can't: orders show names and what each person ordered.
+      match /orders/{uid} {
+        allow read: if canView(menuId);
+        allow create: if isSelf(uid) && canView(menuId) && isOpen(menuId)
+          && request.resource.data.keys().hasOnly(['lines', 'note', 'displayName', 'updatedAt'])
+          && validOrder(request.resource.data);
+        // (totalCents and priceSnapshot may only change by being removed from older orders.)
+        allow update: if (isSelf(uid) && canView(menuId) && isOpen(menuId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                 ['lines', 'note', 'displayName', 'updatedAt', 'totalCents', 'priceSnapshot'])
+            && validOrder(request.resource.data))
+          // The owner may only tick the "paid" box.
+          || (isOwner(menuId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paid']));
+        allow delete: if isSelf(uid) && isOpen(menuId);
+      }
+    }
+
+    // The invite code of a private menu. Only the menu's owner can see or change it.
+    // (isOwner checks the menu, so the owner can also check whether a code exists yet.)
+    match /menuSecrets/{menuId} {
+      allow read, delete: if isOwner(menuId);
+      allow update: if isOwner(menuId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inviteCode']);
+      // getAfter: created in the same batch as a new menu.
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/menus/$(menuId)).data.ownerId == request.auth.uid;
+    }
+
+    // "Which private menus have I joined?" (a collection group query on members).
+    match /{path=**}/members/{memberId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /templates/{templateId} {
+      allow read, update, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
     }
   }
 }

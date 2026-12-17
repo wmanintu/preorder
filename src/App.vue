@@ -1,139 +1,130 @@
-<template>
-  <v-app class="d-flex flex-column" style="min-height: 100vh">
-    <v-overlay
-      v-if="userLoading"
-      :model-value="userLoading"
-      class="align-center justify-center"
-    >
-      <v-progress-circular
-        indeterminate
-        size="64"
-        color="primary"
-      ></v-progress-circular>
-      <div class="mt-4">Loading...</div>
-    </v-overlay>
+<script setup>
+import { computed, onUnmounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from './stores/auth'
+import { useProfilesStore } from './stores/profiles'
+import { useToastsStore } from './stores/toasts'
+import { startNotifier } from './services/notifier'
+import UserAvatar from './components/UserAvatar.vue'
+import ToastHost from './components/ToastHost.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
+import ThemeToggle from './components/ThemeToggle.vue'
+import { useThemeStore } from './stores/theme'
 
-    <!-- Main app content -->
-    <template v-if="!userLoading">
-      <Navigation v-if="showNav" />
+useThemeStore() // applies the saved theme and follows the device in Auto mode
 
-      <v-main class="flex-grow-1">
-        <router-view></router-view>
-      </v-main>
+const authStore = useAuthStore()
+const profiles = useProfilesStore()
+const toasts = useToastsStore()
+const route = useRoute()
+const router = useRouter()
 
-      <Footer v-if="showFooter" />
-    </template>
-
-    <!-- PWA Update Prompt - Always rendered, controlled by internal state -->
-    <PWAUpdatePrompt />
-  </v-app>
-</template>
-
-<script>
-import { mapActions, mapState } from 'vuex'
-import { auth } from './config/firebase'
-import { onAuthStateChanged } from 'firebase/auth'
-import Navigation from './components/Navigation/index.vue'
-import Footer from './components/Footer.vue'
-import PWAUpdatePrompt from './components/PWAUpdatePrompt.vue'
-import userApi from './api/user.js'
-
-export default {
-  components: { Navigation, Footer, PWAUpdatePrompt },
-  computed: {
-    ...mapState('Users', ['user', 'loading']),
-    showNav() {
-      if (!this.$route) return false
-      return this.$route.name !== 'login' && this.$route.name !== 'register'
-    },
-    showFooter() {
-      // Hide footer on login and register pages
-      if (!this.$route) return false
-      return this.$route.name !== 'login' && this.$route.name !== 'register'
-    },
-    userLoading() {
-      return this.loading
-    },
+// Live alerts run while someone is signed in, on every page.
+let stopNotifier = null
+watch(
+  () => authStore.user?.uid,
+  (uid) => {
+    stopNotifier?.()
+    stopNotifier = uid ? startNotifier(uid, toasts.push) : null
   },
-  mounted() {
-    // Use mounted instead of created to ensure DOM is ready
-    this.initAuth()
-  },
-  methods: {
-    ...mapActions({
-      setUser: 'Users/setUser',
-      setUserLoading: 'Users/setLoading',
-    }),
-    initAuth() {
-      this.setUserLoading(true)
+  { immediate: true },
+)
+onUnmounted(() => stopNotifier?.())
 
-      // Failsafe: Clear loading state after 5 seconds to prevent indefinite loading
-      const loadingTimeout = setTimeout(() => {
-        console.warn('⚠️ Auth initialization timeout - clearing loading state')
-        this.setUserLoading(false)
-      }, 5000)
+// Name shown in the account menu (your latest profile name first).
+const myName = computed(
+  () => profiles.profiles[authStore.user?.uid]?.displayName || authStore.user?.displayName || authStore.user?.email || 'You',
+)
 
-      // Single auth state listener
-      const unsubscribe = onAuthStateChanged(auth, async user => {
-        console.log(
-          '🔄 Auth state changed:',
-          user ? 'authenticated' : 'not authenticated'
-        )
+// Footer credits.
+const year = new Date().getFullYear()
+const tools = [
+  { name: 'Vue.js', url: 'https://vuejs.org' },
+  { name: 'Vite', url: 'https://vite.dev' },
+  { name: 'Bootstrap', url: 'https://getbootstrap.com' },
+  { name: 'Bootstrap Icons', url: 'https://icons.getbootstrap.com' },
+  { name: 'Firebase', url: 'https://firebase.google.com' },
+  { name: 'Pinia', url: 'https://pinia.vuejs.org' },
+  { name: 'Vue Router', url: 'https://router.vuejs.org' },
+  { name: 'Claude Code', url: 'https://claude.com/claude-code' },
+]
 
-        // Clear the timeout since auth state changed
-        clearTimeout(loadingTimeout)
-
-        if (user) {
-          console.log('Auth state changed - user data:', {
-            uid: user.uid,
-            email: user.email,
-            displayName: user.displayName,
-          })
-
-          // Fetch additional user data from Firestore if needed
-          let displayName = user.displayName
-          if (!displayName) {
-            try {
-              const userDoc = await userApi.getUser(user.uid)
-              if (userDoc.exists()) {
-                const userData = userDoc.data()
-                displayName =
-                  userData.displayName || userData.display_name || 'User'
-              }
-            } catch (error) {
-              console.warn('Could not fetch user data from Firestore:', error)
-              displayName = 'User'
-            }
-          }
-
-          this.setUser({
-            uid: user.uid,
-            id: user.uid,
-            displayName: displayName,
-            email: user.email,
-            photoURL: user.photoURL,
-          })
-        } else {
-          console.log('User signed out')
-          this.setUser(null)
-        }
-
-        this.setUserLoading(false)
-      })
-
-      // Store unsubscribe function for cleanup
-      this.$authUnsubscribe = unsubscribe
-    },
-  },
-  beforeUnmount() {
-    // Clean up auth listener
-    if (this.$authUnsubscribe) {
-      this.$authUnsubscribe()
-    }
-  },
+async function signOut() {
+  stopNotifier?.()
+  stopNotifier = null
+  profiles.reset()
+  await authStore.signOut()
+  // Signed-out visitors can still browse public menus.
+  router.push({ name: 'home' })
 }
 </script>
 
-<style scoped>
-/* Custom styles if needed */
-</style>
+<template>
+  <nav v-if="route.name !== 'login'" class="navbar navbar-expand bg-body-tertiary border-bottom">
+    <div class="container">
+      <ul class="navbar-nav">
+        <li class="nav-item">
+          <RouterLink :to="{ name: 'home' }" class="nav-link px-2 ps-0" exact-active-class="active fw-semibold" title="Home">
+            <i class="bi bi-house"></i><span class="d-none d-sm-inline ms-1">Home</span>
+          </RouterLink>
+        </li>
+      </ul>
+
+      <template v-if="authStore.user">
+        <ThemeToggle class="ms-auto me-2" />
+        <div class="dropdown">
+          <!-- Just the avatar; the menu opens on click. -->
+          <button
+            class="btn p-0 border-0 rounded-circle lh-1"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            :aria-label="`Account menu for ${myName}`"
+            :title="myName"
+          >
+            <UserAvatar :uid="authStore.user.uid" :name="authStore.user.displayName || ''" :size="32" />
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header text-truncate" style="max-width: 14rem">{{ myName }}</h6></li>
+            <li>
+              <RouterLink :to="{ name: 'profile' }" class="dropdown-item"><i class="bi bi-person me-2"></i>Profile</RouterLink>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><button class="dropdown-item" @click="signOut"><i class="bi bi-box-arrow-right me-2"></i>Sign out</button></li>
+          </ul>
+        </div>
+      </template>
+
+      <!-- Signed out: browsing only. -->
+      <template v-else>
+        <ThemeToggle class="ms-auto me-2" />
+        <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="btn btn-sm btn-primary">
+          <i class="bi bi-box-arrow-in-right me-1"></i>Sign in
+        </RouterLink>
+      </template>
+    </div>
+  </nav>
+  <!-- Login page: theme switch in the corner. -->
+  <div v-else class="position-absolute top-0 end-0 p-3">
+    <ThemeToggle />
+  </div>
+
+  <main>
+    <!-- Remount pages when someone signs in or out, so they reload with the right access. -->
+    <RouterView :key="authStore.user?.uid || 'guest'" />
+  </main>
+
+  <footer class="app-footer border-top mt-5">
+    <div class="container py-4 small text-body-secondary d-flex flex-wrap gap-2 justify-content-between">
+      <span>© {{ year }} Wut Manintu</span>
+      <span>
+        Built with
+        <a v-for="(t, i) in tools" :key="t.name" :href="t.url" target="_blank" rel="noopener" class="link-secondary"
+          >{{ t.name }}<template v-if="i < tools.length - 1">, </template></a
+        >
+      </span>
+    </div>
+  </footer>
+
+  <ToastHost />
+  <ConfirmDialog />
+</template>

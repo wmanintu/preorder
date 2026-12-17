@@ -1,79 +1,56 @@
-# PreOrder App
+# Preorder
 
-[![Deploy to Firebase](https://github.com/wutmanintu/preorder/actions/workflows/deploy.yml/badge.svg)](https://github.com/wutmanintu/preorder/actions/workflows/deploy.yml)
-[![Live App](https://img.shields.io/badge/Live%20App-preorder--8a6e9.web.app-blue)](https://preorder-8a6e9.web.app)
+Food pre-order app for friends. Vue 3 + Vite + Bootstrap 5 + Firebase (free Spark plan).
 
-**A real-time collaborative ordering platform built with Vue.js, Vuetify, and Firebase**
+## Run locally
 
-*Developed by Wut Manintu*
+Use two terminals in this folder. On Windows, type `npm.cmd` / `firebase.cmd` if
+PowerShell says "running scripts is disabled on this system".
 
-## Tech Stack
-
-- **Vue 3** - Latest version of Vue.js with Composition API
-- **Vite** - Fast build tool and development server
-- **Element Plus** - Vue 3 UI component library
-- **Firebase** - Authentication and Firestore database
-- **Vue Router 4** - Client-side routing
-- **Vuex 4** - State management
-
-## Project Setup
-
-```bash
-npm install
+```powershell
+npm.cmd run emulators   # Firebase Auth + Firestore emulators, UI at http://127.0.0.1:4000
 ```
 
-### Development Server
-
-```bash
-npm run dev
+```powershell
+npm.cmd run dev         # the app at http://localhost:5173
 ```
 
-### Build for Production
+`npm run dev` talks to the local emulators (see `.env.development`), never to the real
+project. Emulator data is saved to `emulator-data/` when you stop the emulators with Ctrl+C.
 
-```bash
-npm run build
+Test accounts in the emulator (local only, password `emu-test-7391`):
+`tester@example.test` ("Test Friend", owns "Test Lunch") and `friend2@example.test` ("Bee").
+
+## Notes
+
+- Prices are in THB (`VITE_CURRENCY` in `.env`).
+- Private menus: the invite code lives in `menuSecrets/{menuId}` (owner-only). Opening
+  `/join/{menuId}?code=...` creates `menus/{menuId}/members/{uid}`, and the rules check the code.
+  "New link" changes the code; people who already joined stay members.
+- Listing joined menus uses a collection group query on `members.uid`; the index for it is in
+  `firestore.indexes.json` and is deployed with `npm run deploy`.
+- Profile pictures are cropped and shrunk in the browser and stored in `users/{uid}.photoData`
+  (no Firebase Storage, which would need the paid plan).
+- Alerts (`src/services/notifier.js`) are in-app toasts, plus optional desktop notifications
+  (Profile page) while the app is open in a tab. Alerts when the app is closed would need
+  Cloud Messaging + Functions (paid plan).
+
+Tip: to be signed in as two people at once, open the app at `http://localhost:5173`
+and at `http://friend.localhost:5173`. Each address keeps its own sign-in.
+
+## Deploy
+
+```powershell
+npm.cmd run deploy      # builds, then deploys Hosting + Firestore rules
 ```
 
-### Preview Production Build
+Before the first deploy, in the Firebase console: enable Authentication (Google and
+Email/Password providers) and create the Firestore database.
 
-```bash
-npm run preview
-```
+## Layout
 
-### Lint and Fix Files
-
-```bash
-npm run lint
-```
-
-### Run Unit Tests
-
-```bash
-npm run test:unit
-```
-
-## Environment Variables
-
-Create a `.env` file in the root directory with your Firebase configuration:
-
-```
-VITE_API_KEY=your_firebase_api_key
-```
-
-## Migration Notes
-
-This project has been migrated from Vue 2 + Vue CLI to Vue 3 + Vite:
-
-- Updated to Vue 3 with modern composition API
-- Replaced Element UI with Element Plus
-- Updated Firebase SDK to v9+ modular SDK
-- Changed from Vue CLI to Vite for faster development
-- Updated lifecycle hooks (`beforeDestroy` → `beforeUnmount`)
-- Updated icon system to use Element Plus icons
-
-## Features
-
-- Real-time menu and item management
-- User authentication with Firebase
-- Responsive design with Element Plus components
-- Real-time updates using Firestore listeners
+- `src/firebase.js` - Firebase setup and emulator connection
+- `src/stores/auth.js` - sign-in state (Pinia)
+- `src/router/index.js` - pages and the signed-in guard
+- `src/views/` - pages
+- `firestore.rules` - who can read and write what, including the order deadline
