@@ -548,15 +548,10 @@ async function removeMyItem(item) {
           </div>
         </div>
         <div v-if="isOwner" class="d-flex flex-wrap gap-2">
-          <RouterLink :to="{ name: 'menu-edit', params: { id } }" class="btn btn-sm btn-primary">
-            <i class="bi bi-pencil me-1"></i>Edit
-          </RouterLink>
-          <button v-if="open" class="btn btn-sm btn-link link-danger text-decoration-none" @click="closeNow"><i class="bi bi-lock me-1"></i>Stop orders</button>
+          <button v-if="open" class="btn btn-sm btn-link link-danger text-decoration-none" @click="closeNow">Stop orders</button>
           <!-- Closed: take orders again, for a while or with no deadline -->
           <div v-else class="dropdown">
-            <button class="btn btn-sm btn-link link-success text-decoration-none dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-              <i class="bi bi-unlock me-1"></i>Reopen
-            </button>
+            <button class="btn btn-sm btn-link link-success text-decoration-none" data-bs-toggle="dropdown" aria-expanded="false">Reopen</button>
             <ul class="dropdown-menu dropdown-menu-end">
               <li><h6 class="dropdown-header">Take orders again for</h6></li>
               <li v-for="c in timeChoices" :key="c.label">
@@ -585,6 +580,7 @@ async function removeMyItem(item) {
                 <li><button class="dropdown-item" @click="openUntil(null, 'Deadline removed')">Remove deadline</button></li>
                 <li><hr class="dropdown-divider" /></li>
               </template>
+              <li><RouterLink :to="{ name: 'menu-edit', params: { id } }" class="dropdown-item"><i class="bi bi-pencil me-2"></i>Edit menu</RouterLink></li>
               <li><button class="dropdown-item" @click="duplicate"><i class="bi bi-files me-2"></i>Duplicate</button></li>
               <li><button class="dropdown-item" @click="saveAsTemplate"><i class="bi bi-bookmark-plus me-2"></i>Save as template</button></li>
             </ul>
