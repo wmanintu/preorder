@@ -18,8 +18,17 @@ npm.cmd run dev         # the app at http://localhost:5173
 `npm run dev` talks to the local emulators (see `.env.development`), never to the real
 project. Emulator data is saved to `emulator-data/` when you stop the emulators with Ctrl+C.
 
+Mock friends, menus and orders (safe to run again, ids start with `mock-`):
+
+```powershell
+npm.cmd run seed               # add to the local emulators
+npm.cmd run seed:remove        # take out again
+npm.cmd run seed:live          # add the public ones to the REAL database (uses your firebase login)
+npm.cmd run seed:live:remove   # take out again
+```
+
 Test accounts in the emulator (local only, password `emu-test-7391`):
-`tester@example.test` ("Test Friend", owns "Test Lunch") and `friend2@example.test` ("Bee").
+`tester@example.test` ("Test Friend", owns most mock menus) and `friend2@example.test` ("Bee").
 
 ## Notes
 

@@ -39,6 +39,12 @@ export function deadlineMs(menu) {
   return menu?.closesAt ? menu.closesAt.toMillis() : null
 }
 
+/** When a closed menu closed, in ms: its deadline if that passed, else when the owner stopped it. */
+export function closedMs(menu, now = Date.now()) {
+  const deadline = deadlineMs(menu)
+  return deadline !== null && deadline <= now ? deadline : (menu?.updatedAt?.toMillis() ?? now)
+}
+
 // ---------- Menus ----------
 
 export async function loadMenuWithItems(menuId) {

@@ -8,19 +8,19 @@ import LiveBadge from '../components/LiveBadge.vue'
 import AvatarStack from '../components/AvatarStack.vue'
 import MenuCreator from '../components/MenuCreator.vue'
 import NewMenuButton from '../components/NewMenuButton.vue'
-import { deadlineMs, isMenuOpen, itemsCol, ordersCol, watchJoinedMenus } from '../services/menus'
-import { formatCountdown, formatMoney } from '../utils/format'
+import { closedMs, deadlineMs, isMenuOpen, itemsCol, ordersCol, watchJoinedMenus } from '../services/menus'
+import { formatCountdown, formatMoney, formatWhen } from '../utils/format'
 import { indexItems, orderItemCount, orderLines, orderTotal } from '../utils/orders'
 
-// Home: only what's open for pre-order right now. Managing your own menus and
-// templates lives on the My menus page.
+// Home: what's open for pre-order right now, then menus that have closed. Managing your
+// own menus and templates lives on the My menus page.
 // Signed-out visitors see public menus only (read-only); they can't see who ordered.
 const authStore = useAuthStore()
 const uid = authStore.user?.uid || null
 const now = useNow(30000)
 
 const publicMenus = ref([])
-const myMenus = ref([]) // my own open menus (public ones also arrive via publicMenus)
+const myMenus = ref([]) // my own menus (public ones also arrive via publicMenus)
 const loaded = ref(false)
 const error = ref('')
 
@@ -29,7 +29,7 @@ const onError = (err) => (error.value = err.message)
 
 const unsubs = [
   onSnapshot(
-    query(collection(db, 'menus'), where('visibility', '==', 'public'), where('status', '==', 'open')),
+    query(collection(db, 'menus'), where('visibility', '==', 'public')),
     (snap) => {
       publicMenus.value = toList(snap)
       loaded.value = true
@@ -39,10 +39,10 @@ const unsubs = [
 ]
 const joined = ref({})
 if (uid) {
-  // My own open menus (incl. private ones).
+  // My own menus (incl. private ones).
   unsubs.push(
     onSnapshot(
-      query(collection(db, 'menus'), where('ownerId', '==', uid), where('status', '==', 'open')),
+      query(collection(db, 'menus'), where('ownerId', '==', uid)),
       (snap) => (myMenus.value = toList(snap)),
       onError,
     ),
@@ -62,18 +62,28 @@ onUnmounted(() => unsubs.forEach((unsub) => unsub()))
 // Soonest deadline first; menus with no deadline after those.
 const byDeadline = (a, b) => (deadlineMs(a) ?? Infinity) - (deadlineMs(b) ?? Infinity)
 // Public menus + private menus I joined + my own private menus, without duplicates.
-const openMenus = computed(() => {
+const allMenus = computed(() => {
   const all = new Map()
   for (const m of [...publicMenus.value, ...Object.values(joined.value), ...myMenus.value]) all.set(m.id, m)
-  return [...all.values()].filter((m) => isMenuOpen(m, now.value)).sort(byDeadline)
+  return [...all.values()]
 })
-// Who ordered from each open menu (live). One listener per open menu, started and
-// stopped as menus open and close.
+const openMenus = computed(() => allMenus.value.filter((m) => isMenuOpen(m, now.value)).sort(byDeadline))
+
+// Closed menus, most recently closed first. Only a few until you ask for the rest.
+const CLOSED_SHOWN = 5
+const showAllClosed = ref(false)
+const closedMenus = computed(() =>
+  allMenus.value.filter((m) => !isMenuOpen(m, now.value)).sort((a, b) => closedMs(b, now.value) - closedMs(a, now.value)),
+)
+const shownClosed = computed(() => (showAllClosed.value ? closedMenus.value : closedMenus.value.slice(0, CLOSED_SHOWN)))
+
+// Who ordered from each menu on the page (live). One listener per menu, started and
+// stopped as menus come and go.
 const ordersByMenu = ref({})
 const myOrderByMenu = ref({}) // menuId -> my order (null if I haven't ordered)
 const itemsByMenu = ref({}) // menuId -> itemId -> item, to name and price my order
 const orderUnsubs = new Map()
-const openIds = computed(() => openMenus.value.map((m) => m.id))
+const shownIds = computed(() => [...openMenus.value, ...shownClosed.value].map((m) => m.id))
 let unmounted = false
 
 function listenOrders(id) {
@@ -98,7 +108,7 @@ function listenOrders(id) {
         stopItems()
         orderUnsubs.delete(id)
         setTimeout(() => {
-          if (!unmounted && openIds.value.includes(id) && !orderUnsubs.has(id)) listenOrders(id)
+          if (!unmounted && shownIds.value.includes(id) && !orderUnsubs.has(id)) listenOrders(id)
         }, 3000)
       },
     )
@@ -118,7 +128,7 @@ function myOrderText(menuId) {
 }
 
 watch(
-  openIds,
+  shownIds,
   (ids) => {
     for (const [id, unsub] of orderUnsubs) {
       if (ids.includes(id)) continue
@@ -155,9 +165,8 @@ onUnmounted(() => {
       <div v-else-if="!openMenus.length" class="empty-state">
         <i class="bi bi-cup-hot fs-1 text-body-secondary"></i>
         <p class="mt-2 mb-1 fw-semibold">Nothing to pre-order right now</p>
-        <p class="small text-body-secondary mb-3">When a friend opens a menu it shows up here. Or start one yourself.</p>
-        <RouterLink v-if="uid" :to="{ name: 'menu-new' }" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New menu</RouterLink>
-        <RouterLink v-else :to="{ name: 'login' }" class="btn btn-primary">Sign in to make a menu</RouterLink>
+        <p class="small text-body-secondary mb-0">When a friend opens a menu it shows up here. Or start one yourself.</p>
+        <RouterLink v-if="!uid" :to="{ name: 'login' }" class="btn btn-primary mt-3">Sign in to make a menu</RouterLink>
       </div>
       <div v-else class="list-group list-flat">
         <RouterLink
@@ -196,5 +205,41 @@ onUnmounted(() => {
       </div>
     </section>
 
+    <section v-if="closedMenus.length" class="mb-4">
+      <h2 class="section-head"><i class="bi bi-clock-history"></i>Closed</h2>
+      <div class="list-group list-flat">
+        <RouterLink
+          v-for="m in shownClosed"
+          :key="m.id"
+          :to="{ name: 'menu', params: { id: m.id } }"
+          class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-3 py-3"
+        >
+          <div class="me-auto" style="min-width: 0">
+            <div class="fw-semibold">
+              {{ m.title }}
+              <i v-if="m.visibility === 'private'" class="bi bi-lock-fill text-body-secondary small ms-1" title="Private"></i>
+            </div>
+            <div v-if="uid" class="small"><MenuCreator :uid="m.ownerId" /></div>
+            <div class="small text-body-secondary">Closed {{ formatWhen(new Date(closedMs(m, now))) }}</div>
+            <!-- Your own order, and whether you've paid (not on your own menu) -->
+            <div v-if="uid && myOrderText(m.id)" class="small mt-2 d-flex gap-2">
+              <span class="text-truncate">You: {{ myOrderText(m.id) }}</span>
+              <template v-if="m.ownerId !== uid">
+                <span v-if="myOrderByMenu[m.id].paid" class="flex-shrink-0 text-success-emphasis">Paid</span>
+                <span v-else class="flex-shrink-0 text-warning-emphasis">Not paid yet</span>
+              </template>
+            </div>
+          </div>
+          <div v-if="uid && ordersByMenu[m.id]?.length" class="d-flex align-items-center gap-2 small text-body-secondary">
+            <AvatarStack :people="ordersByMenu[m.id]" :max="5" :size="28" />
+            <span>{{ ordersByMenu[m.id].length }} ordered</span>
+          </div>
+          <i class="bi bi-chevron-right text-body-tertiary d-none d-sm-inline"></i>
+        </RouterLink>
+      </div>
+      <button v-if="closedMenus.length > CLOSED_SHOWN" class="btn btn-link btn-sm px-0 mt-2 text-decoration-none" @click="showAllClosed = !showAllClosed">
+        {{ showAllClosed ? 'Show fewer' : `Show ${closedMenus.length - CLOSED_SHOWN} more` }}
+      </button>
+    </section>
   </div>
 </template>

@@ -8,6 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "emulators": "firebase emulators:start --import=./emulator-data --export-on-exit",
+    "seed": "node scripts/seed.mjs",
+    "seed:remove": "node scripts/seed.mjs --remove",
+    "seed:live": "node scripts/seed.mjs --live",
+    "seed:live:remove": "node scripts/seed.mjs --live --remove",
     "deploy": "vite build && firebase deploy --only hosting,firestore"
   },
   "dependencies": {
