@@ -60,22 +60,22 @@ async function signOut() {
 </script>
 
 <template>
-  <nav v-if="route.name !== 'login'" class="navbar navbar-expand bg-body-tertiary border-bottom">
+  <nav v-if="route.name !== 'login'" class="navbar navbar-expand bg-body-tertiary border-bottom py-1">
     <div class="container">
       <ul class="navbar-nav">
         <li class="nav-item">
-          <RouterLink :to="{ name: 'home' }" class="nav-link px-2 ps-0" exact-active-class="active fw-semibold" title="Home">
+          <RouterLink :to="{ name: 'home' }" class="nav-link tap px-2 ps-0" exact-active-class="active fw-semibold" title="Home">
             <i class="bi bi-house"></i><span class="d-none d-sm-inline ms-1">Home</span>
           </RouterLink>
         </li>
       </ul>
 
       <template v-if="authStore.user">
-        <ThemeToggle class="ms-auto me-2" />
+        <ThemeToggle class="ms-auto" />
         <div class="dropdown">
           <!-- Just the avatar; the menu opens on click. -->
           <button
-            class="btn p-0 border-0 rounded-circle lh-1"
+            class="btn tap tap-avatar justify-content-center p-0 border-0 rounded-circle lh-1"
             data-bs-toggle="dropdown"
             aria-expanded="false"
             :aria-label="`Account menu for ${myName}`"
@@ -85,6 +85,9 @@ async function signOut() {
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
             <li><h6 class="dropdown-header text-truncate" style="max-width: 14rem">{{ myName }}</h6></li>
+            <li>
+              <RouterLink :to="{ name: 'my-menus' }" class="dropdown-item"><i class="bi bi-journal-text me-2"></i>My menus</RouterLink>
+            </li>
             <li>
               <RouterLink :to="{ name: 'profile' }" class="dropdown-item"><i class="bi bi-person me-2"></i>Profile</RouterLink>
             </li>
@@ -96,8 +99,12 @@ async function signOut() {
 
       <!-- Signed out: browsing only. -->
       <template v-else>
-        <ThemeToggle class="ms-auto me-2" />
-        <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="nav-link px-2 pe-0">Sign in</RouterLink>
+        <ThemeToggle class="ms-auto" />
+        <ul class="navbar-nav">
+          <li class="nav-item">
+            <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="nav-link tap px-2 pe-0">Sign in</RouterLink>
+          </li>
+        </ul>
       </template>
     </div>
   </nav>
@@ -126,3 +133,17 @@ async function signOut() {
   <ToastHost />
   <ConfirmDialog />
 </template>
+
+<style scoped>
+/* Finger-sized tap areas (44px). What you see inside them stays the same size. */
+.tap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+/* Keep the 32px avatar lined up with the page's right edge. */
+.tap-avatar {
+  margin-right: -0.375rem;
+}
+</style>

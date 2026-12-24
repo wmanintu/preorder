@@ -10,7 +10,7 @@ const label = computed(() => `Switch to ${next.value} theme`)
 </script>
 
 <template>
-  <button type="button" class="btn btn-link theme-icon p-1 lh-1 border-0" :aria-label="label" :title="label" @click="theme.toggle()">
+  <button type="button" class="btn btn-link theme-icon p-0 lh-1 border-0" :aria-label="label" :title="label" @click="theme.toggle()">
     <i class="bi" :class="next === 'dark' ? 'bi-moon-stars-fill' : 'bi-sun-fill'"></i>
   </button>
 </template>
@@ -18,6 +18,8 @@ const label = computed(() => `Switch to ${next.value} theme`)
 <style scoped>
 /* Just the icon: no outline, no fill. Same color as the nav links. */
 .theme-icon {
+  min-width: 2.75rem; /* finger-sized tap area */
+  min-height: 2.75rem;
   color: var(--bs-nav-link-color, var(--bs-secondary-color));
   font-size: 1.1rem;
   text-decoration: none;
