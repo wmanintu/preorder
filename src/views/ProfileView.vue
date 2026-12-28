@@ -5,6 +5,13 @@ import { useProfilesStore } from '../stores/profiles'
 import { useToastsStore } from '../stores/toasts'
 import UserAvatar from '../components/UserAvatar.vue'
 import { resizeToSquareDataUrl } from '../utils/image'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { ArrowLeft, Upload } from '@lucide/vue'
 import {
   desktopEnabled,
   desktopPermission,
@@ -90,65 +97,78 @@ async function toggleNotifications() {
 </script>
 
 <template>
-  <div class="container py-4" style="max-width: 640px">
-    <RouterLink :to="{ name: 'home' }" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Home</RouterLink>
-    <h1 class="h3 my-3">Your profile</h1>
+  <div class="page py-4 sm:py-6">
+    <Button as-child variant="ghost" size="sm" class="-ml-2.5 text-muted-foreground">
+      <RouterLink :to="{ name: 'home' }"><ArrowLeft />Home</RouterLink>
+    </Button>
+    <h1 class="mt-2 mb-6 text-2xl font-semibold">Your profile</h1>
 
-    <section class="mb-5">
-      <h2 class="section-head mb-3">Picture</h2>
-      <div>
-        <div class="d-flex align-items-center gap-3 flex-wrap">
-          <UserAvatar :uid="uid" :name="name" :src="preview" :size="96" />
-          <div class="d-flex flex-wrap gap-2">
-            <input ref="fileInput" type="file" accept="image/*" class="d-none" @change="onFileChosen" />
-            <template v-if="preview">
-              <button class="btn btn-primary" :disabled="photoBusy" @click="savePhoto(preview)">
-                <span v-if="photoBusy" class="spinner-border spinner-border-sm me-2"></span>Save picture
-              </button>
-              <button class="btn btn-link link-secondary text-decoration-none" :disabled="photoBusy" @click="preview = null">Cancel</button>
-            </template>
-            <template v-else>
-              <button class="btn btn-primary" @click="fileInput.click()">
-                <i class="bi bi-upload me-1"></i>{{ hasPhoto ? 'Change picture' : 'Upload picture' }}
-              </button>
-              <button v-if="profile?.photoData" class="btn btn-link link-danger text-decoration-none" :disabled="photoBusy" @click="savePhoto(null)">
-                Remove
-              </button>
-            </template>
+    <div class="flex flex-col gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Picture</CardTitle>
+          <CardDescription>Pictures are cropped to a square and shrunk before upload.</CardDescription>
+        </CardHeader>
+        <CardContent class="flex flex-col gap-4">
+          <div class="flex flex-wrap items-center gap-4">
+            <UserAvatar :uid="uid" :name="name" :src="preview" :size="80" />
+            <div class="flex flex-wrap gap-2">
+              <input ref="fileInput" type="file" accept="image/*" class="hidden" aria-label="Choose a picture" @change="onFileChosen" />
+              <template v-if="preview">
+                <Button :disabled="photoBusy" @click="savePhoto(preview)"><Spinner v-if="photoBusy" />Save picture</Button>
+                <Button variant="ghost" :disabled="photoBusy" @click="preview = null">Cancel</Button>
+              </template>
+              <template v-else>
+                <Button variant="outline" @click="fileInput.click()"><Upload />{{ hasPhoto ? 'Change picture' : 'Upload picture' }}</Button>
+                <Button
+                  v-if="profile?.photoData"
+                  variant="ghost"
+                  class="text-destructive hover:text-destructive"
+                  :disabled="photoBusy"
+                  @click="savePhoto(null)"
+                >
+                  Remove
+                </Button>
+              </template>
+            </div>
           </div>
-        </div>
-        <p class="small text-body-secondary mt-2 mb-0">Pictures are cropped to a square and shrunk before upload.</p>
-        <div v-if="photoError" class="alert alert-danger py-2 small mt-2 mb-0">{{ photoError }}</div>
-      </div>
-    </section>
+          <Alert v-if="photoError" variant="destructive"><AlertDescription>{{ photoError }}</AlertDescription></Alert>
+        </CardContent>
+      </Card>
 
-    <section class="mb-5">
-      <h2 class="section-head mb-3">Name</h2>
-      <div>
-        <form class="d-flex gap-2" @submit.prevent="saveName">
-          <input v-model="name" class="form-control" maxlength="60" aria-label="Your name" />
-          <button class="btn btn-primary" :disabled="nameBusy || name.trim() === authStore.user.displayName">Save</button>
-        </form>
-        <div v-if="nameError" class="alert alert-danger py-2 small mt-2 mb-0">{{ nameError }}</div>
-      </div>
-    </section>
+      <Card>
+        <CardHeader>
+          <CardTitle>Name</CardTitle>
+          <CardDescription>What friends see on menus and orders.</CardDescription>
+        </CardHeader>
+        <CardContent class="flex flex-col gap-4">
+          <form class="flex gap-2" @submit.prevent="saveName">
+            <Input v-model="name" maxlength="60" aria-label="Your name" autocomplete="name" />
+            <Button type="submit" :disabled="nameBusy || name.trim() === authStore.user.displayName"><Spinner v-if="nameBusy" />Save</Button>
+          </form>
+          <Alert v-if="nameError" variant="destructive"><AlertDescription>{{ nameError }}</AlertDescription></Alert>
+        </CardContent>
+      </Card>
 
-    <section>
-      <h2 class="section-head mb-3">Desktop notifications</h2>
-      <div>
-        <p class="small text-body-secondary">
-          Get a system notification for new orders, price changes and closing menus while this app is open in a
-          background tab.
-        </p>
-        <div v-if="!desktopSupported" class="small text-body-secondary">This browser doesn't support notifications.</div>
-        <div v-else-if="permission === 'denied'" class="small text-danger">
-          Notifications are blocked for this site. Allow them in your browser's site settings, then reload.
-        </div>
-        <div v-else class="form-check form-switch">
-          <input id="notify" class="form-check-input" type="checkbox" role="switch" :checked="notifyOn" @change="toggleNotifications" />
-          <label class="form-check-label" for="notify">Show desktop notifications</label>
-        </div>
-      </div>
-    </section>
+      <Card>
+        <CardHeader>
+          <CardTitle>Desktop notifications</CardTitle>
+          <CardDescription>
+            Get a system notification for new orders, price changes and closing menus while this app is open in a
+            background tab.
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="text-sm">
+          <p v-if="!desktopSupported" class="text-muted-foreground">This browser doesn't support notifications.</p>
+          <p v-else-if="permission === 'denied'" class="text-destructive">
+            Notifications are blocked for this site. Allow them in your browser's site settings, then reload.
+          </p>
+          <div v-else class="flex items-center justify-between gap-4">
+            <label class="flex-1 py-2 font-medium" for="notify">Show desktop notifications</label>
+            <Switch id="notify" :model-value="notifyOn" @update:model-value="toggleNotifications" />
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   </div>
 </template>

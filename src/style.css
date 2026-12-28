@@ -1,129 +1,160 @@
-body {
-  min-height: 100vh;
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* `dark:` follows the .dark class on <html> (set by index.html and src/stores/theme.js). */
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn neutral, with one accent: pandan green. Green always means "go" here (order, open,
+   paid), amber means "needs attention", red means "stops or removes something". */
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.44 0.1 150);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.965 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.965 0 0);
+  --muted-foreground: oklch(0.49 0 0);
+  --accent: oklch(0.965 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.53 0.21 27);
+  --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.44 0.1 150);
+  --warning: oklch(0.48 0.105 65);
+  --border: oklch(0.915 0 0);
+  --input: oklch(0.655 0 0); /* 3:1 against the page, so boxes are easy to find */
+  --ring: oklch(0.55 0.11 150);
 }
 
-/* ---------- Flat layout: no cards. A section is a heading with a rule under it. ---------- */
-.section-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-bottom: 0.5rem;
-  margin-bottom: 0;
-  border-bottom: 1px solid var(--bs-border-color);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--bs-secondary-color);
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.195 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.215 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.74 0.125 148);
+  --primary-foreground: oklch(0.18 0.03 150);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.735 0 0);
+  --accent: oklch(0.285 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.72 0.17 23);
+  --destructive-foreground: oklch(0.17 0.03 23);
+  --success: oklch(0.74 0.125 148);
+  --warning: oklch(0.81 0.125 78);
+  --border: oklch(0.3 0 0);
+  --input: oklch(0.53 0 0);
+  --ring: oklch(0.68 0.12 148);
 }
 
-/* Rows separated by thin lines, flush with the page (no box around them). */
-.list-flat {
-  --bs-list-group-bg: transparent;
-  --bs-list-group-border-radius: 0;
-  --bs-list-group-item-padding-x: 0;
-}
-.list-flat > .list-group-item {
-  border-left: 0;
-  border-right: 0;
-  border-top: 0;
-  border-bottom-width: 1px !important;
-}
-/* Clickable rows get a little side room for the hover shade. */
-.list-flat > .list-group-item-action {
-  padding-left: 0.5rem;
-  padding-right: 0.5rem;
+@theme inline {
+  /* Anuphan covers Thai and Latin in one design, so mixed menus read as one language. */
+  --font-sans: 'Anuphan Variable', 'Noto Sans Thai', 'Leelawadee UI', Thonburi, ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* A plain row under a list (totals, buttons). */
-.section-foot {
-  padding-top: 0.75rem;
-}
-
-/* Nothing here yet: centered text, no box. */
-.empty-state {
-  text-align: center;
-  padding: 3rem 1rem;
-  border-bottom: 1px solid var(--bs-border-color);
-}
-
-/* Pulsing green dot for menus that are open for orders. */
-.live-dot {
-  position: relative;
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background-color: var(--bs-success);
-  vertical-align: middle;
-  flex-shrink: 0;
-}
-
-.live-dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background-color: inherit;
-  animation: live-pulse 1.6s ease-out infinite;
-}
-
-@keyframes live-pulse {
-  from {
-    transform: scale(1);
-    opacity: 0.7;
+@layer base {
+  html {
+    /* Keeps a focused box clear of the order / save bar at the bottom. */
+    scroll-padding-bottom: 10rem;
   }
-  to {
-    transform: scale(2.8);
-    opacity: 0;
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  /* Footer stays at the bottom of short pages. */
+  #app {
+    @apply flex min-h-svh flex-col;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* The page column: one width everywhere, so nothing shifts sideways between pages. */
+@utility page {
+  @apply mx-auto w-full max-w-3xl px-4;
+}
+
+/* A bordered list: one box, rows separated by thin lines. */
+@utility list-panel {
+  @apply divide-y overflow-hidden rounded-xl border bg-card;
+}
+
+/* A small section heading above a list. */
+@utility section-title {
+  @apply flex min-h-8 items-center gap-2 text-base font-semibold;
+}
+
+/* The order / save bar: edge to edge on phones, as wide as the page column otherwise. */
+@utility bottom-bar {
+  @apply sticky bottom-0 z-10 -mx-4 border-t bg-background px-4 py-3 sm:mx-0 sm:rounded-t-xl sm:border sm:shadow-[0_-4px_12px_rgb(0_0_0/0.06)] dark:bg-card;
+}
+
+/* Dots between a name and its price, as on a printed menu. */
+@utility leader {
+  @apply min-w-4 flex-1 self-end;
+  height: 0.3em;
+  margin-bottom: 0.42em;
+  background: radial-gradient(circle, var(--input) 0.7px, transparent 1.1px) right bottom / 6px 4px repeat-x;
+}
+
+/* Number boxes without the browser up/down arrows (quantities have − and + buttons; prices don't need them). */
+@utility no-spin {
+  appearance: textfield;
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-dot::after {
-    animation: none;
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-}
-
-/* Buttons and side notes in a section heading keep normal lettering. */
-.section-head .btn,
-.section-head .section-aside {
-  text-transform: none;
-  letter-spacing: normal;
-  font-weight: 400;
-}
-
-/* Footer stays at the bottom of short pages. */
-#app {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-#app > main {
-  flex: 1 0 auto;
-}
-
-/* A lone icon that sits on the same center line as the badges next to it. */
-.icon-inline {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-  font-size: 1rem;
-}
-.icon-inline > .bi::before {
-  vertical-align: 0;
-}
-
-/* Number boxes without the browser up/down arrows (quantities have − and + buttons; prices don't need them). */
-.qty-input,
-.no-spin {
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-.qty-input::-webkit-outer-spin-button,
-.no-spin::-webkit-outer-spin-button,
-.no-spin::-webkit-inner-spin-button,
-.qty-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }

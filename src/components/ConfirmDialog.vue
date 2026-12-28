@@ -1,60 +1,41 @@
 <script setup>
-import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useConfirmStore } from '../stores/confirm'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 const store = useConfirmStore()
-const confirmButton = ref(null)
-let returnFocusTo = null
 
-function onKeydown(event) {
-  if (event.key === 'Escape') store.answer(false)
-}
-
+// The question on screen. Kept after the answer, so the text doesn't vanish while the dialog fades out.
+const shown = ref(null)
 watch(
   () => store.current,
-  async (open, wasOpen) => {
-    if (open && !wasOpen) {
-      returnFocusTo = document.activeElement
-      document.addEventListener('keydown', onKeydown)
-      await nextTick()
-      confirmButton.value?.focus()
-    } else if (!open && wasOpen) {
-      document.removeEventListener('keydown', onKeydown)
-      returnFocusTo?.focus?.()
-    }
-  },
+  (current) => current && (shown.value = current),
+  { immediate: true },
 )
-onUnmounted(() => document.removeEventListener('keydown', onKeydown))
+
+// Enter answers yes straight away, as with the browser's own confirm().
+const confirmButton = ref(null)
+function focusConfirm(event) {
+  event.preventDefault()
+  confirmButton.value?.$el?.focus()
+}
 </script>
 
 <template>
-  <template v-if="store.current">
-    <div
-      class="modal d-block"
-      tabindex="-1"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-title"
-      @click.self="store.answer(false)"
-    >
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content shadow">
-          <div class="modal-header">
-            <h2 id="confirm-title" class="modal-title h5">{{ store.current.title }}</h2>
-            <button type="button" class="btn-close" aria-label="Cancel" @click="store.answer(false)"></button>
-          </div>
-          <div v-if="store.current.body" class="modal-body">{{ store.current.body }}</div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-link link-secondary text-decoration-none" @click="store.answer(false)">
-              {{ store.current.cancelText }}
-            </button>
-            <button ref="confirmButton" type="button" class="btn" :class="`btn-${store.current.variant}`" @click="store.answer(true)">
-              {{ store.current.confirmText }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="modal-backdrop show"></div>
-  </template>
+  <!-- Escape, the X and a click outside all mean "cancel". -->
+  <Dialog :open="!!store.current" @update:open="(open) => !open && store.answer(false)">
+    <DialogContent v-if="shown" close-label="Cancel" :aria-describedby="shown.body ? undefined : ''" @open-auto-focus="focusConfirm">
+      <DialogHeader>
+        <DialogTitle>{{ shown.title }}</DialogTitle>
+        <DialogDescription v-if="shown.body">{{ shown.body }}</DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button variant="outline" @click="store.answer(false)">{{ shown.cancelText }}</Button>
+        <Button ref="confirmButton" :variant="shown.variant === 'danger' ? 'destructive' : 'default'" @click="store.answer(true)">
+          {{ shown.confirmText }}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>

@@ -1,18 +1,21 @@
 <script setup>
 import { useRouter } from 'vue-router'
 import { useToastsStore } from '../stores/toasts'
+import { Button } from '@/components/ui/button'
+import { Bell, CircleCheck, CircleX, Info, Lock, TriangleAlert, X } from '@lucide/vue'
 
 const toasts = useToastsStore()
 const router = useRouter()
 
-const icons = {
-  success: 'bi-check-circle-fill',
-  warning: 'bi-exclamation-triangle-fill',
-  danger: 'bi-x-octagon-fill',
-  secondary: 'bi-lock-fill',
-  info: 'bi-info-circle-fill',
-  primary: 'bi-bell-fill',
+const looks = {
+  success: { icon: CircleCheck, color: 'text-success' },
+  warning: { icon: TriangleAlert, color: 'text-warning' },
+  danger: { icon: CircleX, color: 'text-destructive' },
+  secondary: { icon: Lock, color: 'text-muted-foreground' },
+  info: { icon: Info, color: 'text-foreground' },
+  primary: { icon: Bell, color: 'text-primary' },
 }
+const lookOf = (toast) => looks[toast.variant] || looks.primary
 
 function open(toast) {
   if (!toast.to) return
@@ -22,38 +25,32 @@ function open(toast) {
 </script>
 
 <template>
-  <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100" aria-live="polite" aria-atomic="false">
-    <TransitionGroup name="toast-slide">
+  <!-- At the top: the bottom of the screen belongs to the order bar. -->
+  <div
+    class="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-3 sm:left-auto sm:w-96 sm:items-end"
+    aria-live="polite"
+    aria-atomic="false"
+  >
+    <TransitionGroup
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="-translate-y-3 opacity-0"
+      leave-active-class="transition duration-150 ease-in"
+      leave-to-class="-translate-y-3 opacity-0"
+    >
       <div
         v-for="t in toasts.items"
         :key="t.id"
-        class="toast show border-0 shadow"
+        class="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg border bg-popover py-1 pr-1 pl-4 text-sm text-popover-foreground shadow-lg"
         role="status"
       >
-        <div class="toast-header">
-          <i class="bi me-2" :class="[icons[t.variant] || icons.primary, `text-${t.variant}`]"></i>
-          <strong class="me-auto">{{ t.title }}</strong>
-          <button type="button" class="btn-close" aria-label="Dismiss" @click="toasts.dismiss(t.id)"></button>
+        <component :is="lookOf(t).icon" class="mt-3 size-4 shrink-0" :class="lookOf(t).color" aria-hidden="true" />
+        <div class="min-w-0 flex-1 py-2.5">
+          <p class="font-medium wrap-break-word">{{ t.title }}</p>
+          <p v-if="t.body" class="mt-0.5 wrap-break-word text-muted-foreground">{{ t.body }}</p>
+          <Button v-if="t.to" size="sm" variant="outline" class="mt-2" @click="open(t)">Open menu</Button>
         </div>
-        <div v-if="t.body || t.to" class="toast-body">
-          {{ t.body }}
-          <div v-if="t.to" class="mt-2">
-            <button type="button" class="btn btn-sm btn-primary" @click="open(t)">Open menu</button>
-          </div>
-        </div>
+        <Button variant="ghost" size="icon" class="text-muted-foreground" aria-label="Dismiss" @click="toasts.dismiss(t.id)"><X /></Button>
       </div>
     </TransitionGroup>
   </div>
 </template>
-
-<style scoped>
-.toast-slide-enter-active,
-.toast-slide-leave-active {
-  transition: all 0.25s ease;
-}
-.toast-slide-enter-from,
-.toast-slide-leave-to {
-  opacity: 0;
-  transform: translateX(30px);
-}
-</style>

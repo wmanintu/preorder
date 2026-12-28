@@ -5,6 +5,18 @@ import { useAuthStore } from '../stores/auth'
 import MenuCreator from '../components/MenuCreator.vue'
 import { getTemplate, loadMenuWithItems, saveMenu, saveTemplate } from '../services/menus'
 import { centsToInput, currencySymbol, pricePlaceholder, priceStep, toCents, toLocalInput } from '../utils/format'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { ArrowDown, ArrowLeft, ArrowUp, CircleAlert, Copy, EllipsisVertical, Globe, Lock, Plus, TextAlignStart, Trash2 } from '@lucide/vue'
 
 const props = defineProps({ id: { type: String, default: null } })
 const route = useRoute()
@@ -30,6 +42,10 @@ const form = reactive({
   items: [],
 })
 const originalVisibility = ref('public')
+const visibilityChoices = [
+  { value: 'public', label: 'Public', icon: Globe, hint: 'Everyone who uses the app.' },
+  { value: 'private', label: 'Private', icon: Lock, hint: 'Only people you send the invite link to.' },
+]
 const removedItemIds = []
 let keySeq = 0
 
@@ -100,10 +116,18 @@ async function addItem() {
   document.getElementById(`item-name-${form.items.at(-1).key}`)?.focus()
 }
 
-async function showDescription(item) {
+// The box is focused once the row's dropdown has closed (see keepFocus).
+let focusNext = null
+function showDescription(item) {
   item.showDescription = true
-  await nextTick()
-  document.getElementById(`item-desc-${item.key}`)?.focus()
+  focusNext = `item-desc-${item.key}`
+}
+// A closing dropdown gives focus back to its button. Send it to the new description box instead.
+function keepFocus(event) {
+  if (!focusNext) return
+  event.preventDefault()
+  document.getElementById(focusNext)?.focus()
+  focusNext = null
 }
 
 const backLink = computed(() => (isEdit.value ? { name: 'menu', params: { id: props.id } } : { name: 'home' }))
@@ -170,179 +194,176 @@ async function submit() {
 </script>
 
 <template>
-  <div class="container py-4" style="max-width: 720px">
-    <RouterLink :to="backLink" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back</RouterLink>
-    <h1 class="h3 mt-3 mb-4">{{ isEdit ? 'Edit menu' : 'New menu' }}</h1>
+  <div class="page py-4 sm:py-6">
+    <Button as-child variant="ghost" size="sm" class="-ml-2.5 text-muted-foreground">
+      <RouterLink :to="backLink"><ArrowLeft />Back</RouterLink>
+    </Button>
+    <h1 class="mt-2 mb-6 text-2xl font-semibold">{{ isEdit ? 'Edit menu' : 'New menu' }}</h1>
 
-    <div v-if="loading" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
-    <div v-else-if="loadError" class="alert alert-warning">{{ loadError }}</div>
+    <div v-if="loading" class="flex flex-col gap-4" role="status" aria-label="Loading">
+      <Skeleton class="h-11" />
+      <Skeleton class="h-20" />
+      <Skeleton class="mt-6 h-6 w-24" />
+      <Skeleton v-for="n in 3" :key="n" class="h-11" />
+    </div>
+    <Alert v-else-if="loadError" variant="warning">
+      <CircleAlert />
+      <AlertDescription>{{ loadError }}</AlertDescription>
+    </Alert>
 
     <form v-else novalidate @submit.prevent="submit">
-      <div v-if="sourceLabel" class="alert alert-info py-2 small"><i class="bi bi-files me-1"></i>{{ sourceLabel }}</div>
+      <Alert v-if="sourceLabel" variant="muted" role="status" class="mb-6">
+        <Copy />
+        <AlertDescription>{{ sourceLabel }}</AlertDescription>
+      </Alert>
 
       <!-- 1. What is it -->
-      <div class="form-floating mb-3">
-        <input id="title" v-model="form.title" class="form-control form-control-lg" placeholder="Title" />
-        <label for="title">Menu title</label>
-      </div>
-      <div class="form-floating mb-5">
-        <textarea id="description" v-model="form.description" class="form-control" placeholder="Description" style="height: 5rem"></textarea>
-        <label for="description">Description (optional)</label>
+      <div class="grid gap-5">
+        <div class="grid gap-2">
+          <Label for="title">Menu title</Label>
+          <Input id="title" v-model="form.title" />
+        </div>
+        <div class="grid gap-2">
+          <Label for="description">Description (optional)</Label>
+          <Textarea id="description" v-model="form.description" />
+        </div>
       </div>
 
       <!-- 2. Items -->
-      <section class="mb-5">
-        <h2 class="section-head">Items</h2>
-        <ul class="list-group list-flat">
-          <li v-for="(item, index) in form.items" :key="item.key" class="list-group-item py-3">
-            <div class="d-flex gap-2 align-items-start">
-              <div class="flex-grow-1" style="min-width: 0">
-                <input
+      <section class="mt-10">
+        <h2 class="section-title">Items</h2>
+        <ul class="divide-y">
+          <li v-for="(item, index) in form.items" :key="item.key" class="flex items-start gap-2 py-3">
+            <div class="grid min-w-0 flex-1 gap-2">
+              <div class="flex gap-2">
+                <Input
                   :id="`item-name-${item.key}`"
                   v-model="item.name"
-                  class="form-control"
+                  class="flex-1"
                   placeholder="Item name"
                   :aria-label="`Item ${index + 1} name`"
                 />
-                <input
-                  v-if="item.showDescription"
-                  :id="`item-desc-${item.key}`"
-                  v-model="item.description"
-                  class="form-control form-control-sm mt-2"
-                  placeholder="Description, e.g. extra spicy, no egg"
-                  :aria-label="`Item ${index + 1} description`"
-                />
-                <div v-if="item.addedBy" class="small mt-1" style="font-size: 0.8rem">
-                  <MenuCreator :uid="item.addedBy" :size="16" prefix="Added by" />
-                </div>
+                <InputGroup class="w-24 shrink-0 sm:w-32">
+                  <InputGroupAddon aria-hidden="true">{{ currencySymbol }}</InputGroupAddon>
+                  <InputGroupInput
+                    v-model="item.price"
+                    type="number"
+                    :inputmode="priceStep === '1' ? 'numeric' : 'decimal'"
+                    min="0"
+                    :step="priceStep"
+                    class="no-spin pl-1 text-right tabular-nums"
+                    :placeholder="pricePlaceholder"
+                    :aria-label="`Item ${index + 1} price`"
+                  />
+                </InputGroup>
               </div>
-              <div class="input-group flex-nowrap" style="width: 9rem">
-                <span class="input-group-text">{{ currencySymbol }}</span>
-                <input
-                  v-model="item.price"
-                  type="number"
-                  :inputmode="priceStep === '1' ? 'numeric' : 'decimal'"
-                  min="0"
-                  :step="priceStep"
-                  class="form-control text-end no-spin"
-                  :placeholder="pricePlaceholder"
-                  :aria-label="`Item ${index + 1} price`"
-                />
-              </div>
-              <div class="dropdown">
-                <button
-                  type="button"
-                  class="btn btn-link link-secondary px-2"
-                  data-bs-toggle="dropdown"
-                  aria-expanded="false"
-                  :aria-label="`More for item ${index + 1}`"
-                >
-                  <i class="bi bi-three-dots-vertical"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                  <li v-if="!item.showDescription">
-                    <button type="button" class="dropdown-item" @click="showDescription(item)"><i class="bi bi-text-left me-2"></i>Add description</button>
-                  </li>
-                  <li>
-                    <button type="button" class="dropdown-item" :disabled="index === 0" @click="moveItem(index, -1)"><i class="bi bi-arrow-up me-2"></i>Move up</button>
-                  </li>
-                  <li>
-                    <button type="button" class="dropdown-item" :disabled="index === form.items.length - 1" @click="moveItem(index, 1)"><i class="bi bi-arrow-down me-2"></i>Move down</button>
-                  </li>
-                  <li><hr class="dropdown-divider" /></li>
-                  <li>
-                    <button type="button" class="dropdown-item text-danger" @click="removeItem(index)"><i class="bi bi-trash me-2"></i>Remove</button>
-                  </li>
-                </ul>
-              </div>
+              <Input
+                v-if="item.showDescription"
+                :id="`item-desc-${item.key}`"
+                v-model="item.description"
+                placeholder="Description, e.g. extra spicy, no egg"
+                :aria-label="`Item ${index + 1} description`"
+              />
+              <MenuCreator v-if="item.addedBy" :uid="item.addedBy" :size="16" prefix="Added by" class="text-xs" />
             </div>
+            <DropdownMenu :modal="false">
+              <DropdownMenuTrigger as-child>
+                <Button type="button" variant="ghost" size="icon" class="-mr-3 text-muted-foreground md:mr-0" :aria-label="`More for item ${index + 1}`">
+                  <EllipsisVertical />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" @close-auto-focus="keepFocus">
+                <DropdownMenuItem v-if="!item.showDescription" @select="showDescription(item)"><TextAlignStart />Add description</DropdownMenuItem>
+                <DropdownMenuItem :disabled="index === 0" @select="moveItem(index, -1)"><ArrowUp />Move up</DropdownMenuItem>
+                <DropdownMenuItem :disabled="index === form.items.length - 1" @select="moveItem(index, 1)"><ArrowDown />Move down</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" @select="removeItem(index)"><Trash2 />Remove</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </li>
-          <li v-if="!form.items.length" class="list-group-item text-body-secondary small py-3">No items yet.</li>
+          <li v-if="!form.items.length" class="py-4 text-sm text-muted-foreground">No items yet.</li>
         </ul>
-        <button type="button" class="btn btn-link text-decoration-none px-0 mt-2" @click="addItem"><i class="bi bi-plus-circle me-1"></i>Add item</button>
+        <Button type="button" variant="outline" class="mt-1 w-full border-dashed" @click="addItem"><Plus />Add item</Button>
       </section>
 
       <!-- 3. Settings: one row each, the control on the right -->
-      <section class="mb-4">
-        <h2 class="section-head">Settings</h2>
-        <ul class="list-group list-flat">
-          <li class="list-group-item py-3">
-            <div class="d-flex align-items-center gap-3">
-              <div class="me-auto">
-                <div class="fw-medium">Who can see it</div>
-                <div class="small text-body-secondary">
-                  {{ form.visibility === 'public' ? 'Everyone who uses the app.' : 'Only people you send the invite link to.' }}
-                </div>
-              </div>
-              <div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="Who can see it">
-                <input id="vis-public" v-model="form.visibility" type="radio" class="btn-check" value="public" autocomplete="off" />
-                <label class="btn btn-outline-secondary" for="vis-public"><i class="bi bi-globe2 me-1"></i>Public</label>
-                <input id="vis-private" v-model="form.visibility" type="radio" class="btn-check" value="private" autocomplete="off" />
-                <label class="btn btn-outline-secondary" for="vis-private"><i class="bi bi-lock me-1"></i>Private</label>
-              </div>
-            </div>
-            <div v-if="isEdit && originalVisibility === 'public' && form.visibility === 'private'" class="small text-warning-emphasis mt-2">
-              People who haven't joined with the invite link will no longer see this menu or their orders on it.
-            </div>
-          </li>
-
-          <li class="list-group-item py-3">
-            <div class="d-flex align-items-center gap-3">
-              <label class="me-auto" for="hasDeadline">
-                <span class="fw-medium d-block">Close automatically</span>
-                <span class="small text-body-secondary">
-                  {{ form.hasDeadline ? 'Pre-orders stop at the time below.' : 'Off: stays open until you press Stop orders.' }}
+      <section class="mt-10">
+        <h2 class="section-title mb-3">Settings</h2>
+        <ul class="list-panel">
+          <li class="p-4">
+            <div id="visibility-label" class="mb-3 font-medium">Who can see it</div>
+            <!-- Both choices explained up front, not only the one that's picked. -->
+            <RadioGroup v-model="form.visibility" class="sm:grid-cols-2" aria-labelledby="visibility-label">
+              <label
+                v-for="v in visibilityChoices"
+                :key="v.value"
+                :for="`vis-${v.value}`"
+                class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors hover:bg-accent/60 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
+              >
+                <RadioGroupItem :id="`vis-${v.value}`" :value="v.value" class="mt-0.5" />
+                <span>
+                  <span class="flex items-center gap-1.5 text-sm font-medium"><component :is="v.icon" class="size-3.5" />{{ v.label }}</span>
+                  <span class="text-sm text-muted-foreground">{{ v.hint }}</span>
                 </span>
               </label>
-              <div class="form-check form-switch fs-5 mb-0">
-                <input id="hasDeadline" v-model="form.hasDeadline" class="form-check-input" type="checkbox" role="switch" />
-              </div>
+            </RadioGroup>
+            <p v-if="isEdit && originalVisibility === 'public' && form.visibility === 'private'" class="mt-3 text-sm text-warning">
+              People who haven't joined with the invite link will no longer see this menu or their orders on it.
+            </p>
+          </li>
+
+          <li class="p-4">
+            <div class="flex items-center gap-4">
+              <label class="flex-1" for="hasDeadline">
+                <span class="block font-medium">Close automatically</span>
+                <span class="text-sm text-muted-foreground">{{ form.hasDeadline ? 'Pre-orders stop at the time below.' : 'Off: stays open until you press Stop orders.' }}</span>
+              </label>
+              <Switch id="hasDeadline" v-model="form.hasDeadline" />
             </div>
-            <input
+            <Input
               v-if="form.hasDeadline"
               id="closesAt"
               v-model="form.closesAt"
               type="datetime-local"
-              class="form-control mt-2"
-              style="max-width: 16rem"
+              class="mt-3 sm:max-w-64"
               aria-label="Pre-orders close at"
             />
           </li>
 
-          <li class="list-group-item py-3">
-            <div class="d-flex align-items-center gap-3">
-              <label class="me-auto" for="friendsCanAddItems">
-                <span class="fw-medium d-block">Friends can add items</span>
-                <span class="small text-body-secondary">For things you forgot. They can only change their own.</span>
+          <li class="p-4">
+            <div class="flex items-center gap-4">
+              <label class="flex-1" for="friendsCanAddItems">
+                <span class="block font-medium">Friends can add items</span>
+                <span class="text-sm text-muted-foreground">For things you forgot. They can only change their own.</span>
               </label>
-              <div class="form-check form-switch fs-5 mb-0">
-                <input id="friendsCanAddItems" v-model="form.friendsCanAddItems" class="form-check-input" type="checkbox" role="switch" />
-              </div>
+              <Switch id="friendsCanAddItems" v-model="form.friendsCanAddItems" />
             </div>
           </li>
 
-          <li class="list-group-item py-3">
-            <div class="d-flex align-items-center gap-3">
-              <label class="me-auto" for="alsoTemplate">
-                <span class="fw-medium d-block">Save as a template</span>
-                <span class="small text-body-secondary">Reuse these items for a future menu.</span>
+          <li class="p-4">
+            <div class="flex items-center gap-4">
+              <label class="flex-1" for="alsoTemplate">
+                <span class="block font-medium">Save as a template</span>
+                <span class="text-sm text-muted-foreground">Reuse these items for a future menu.</span>
               </label>
-              <div class="form-check form-switch fs-5 mb-0">
-                <input id="alsoTemplate" v-model="alsoTemplate" class="form-check-input" type="checkbox" role="switch" />
-              </div>
+              <Switch id="alsoTemplate" v-model="alsoTemplate" />
             </div>
           </li>
         </ul>
       </section>
 
-      <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
-
-      <div class="d-flex justify-content-end gap-2">
-        <RouterLink :to="backLink" class="btn btn-link link-secondary text-decoration-none">Cancel</RouterLink>
-        <button type="submit" class="btn btn-primary px-4" :disabled="saving">
-          <span v-if="saving" class="spinner-border spinner-border-sm me-2"></span>
-          {{ isEdit ? 'Save changes' : 'Create menu' }}
-        </button>
+      <!-- Stays in view, so a long menu can be saved from anywhere -->
+      <div class="bottom-bar mt-8">
+        <Alert v-if="error" variant="destructive" class="mb-3">
+          <CircleAlert />
+          <AlertDescription>{{ error }}</AlertDescription>
+        </Alert>
+        <div class="flex justify-end gap-2">
+          <Button as-child variant="ghost"><RouterLink :to="backLink">Cancel</RouterLink></Button>
+          <Button type="submit" class="flex-1 sm:flex-none" :disabled="saving">
+            <Spinner v-if="saving" />{{ isEdit ? 'Save changes' : 'Create menu' }}
+          </Button>
+        </div>
       </div>
     </form>
   </div>

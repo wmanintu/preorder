@@ -6,11 +6,18 @@ import { db } from '../firebase'
 import { useAuthStore } from '../stores/auth'
 import { useConfirmStore } from '../stores/confirm'
 import { useNow } from '../composables/useNow'
-import LiveBadge from '../components/LiveBadge.vue'
+import DeadlineBadge from '../components/DeadlineBadge.vue'
 import NewMenuButton from '../components/NewMenuButton.vue'
 import { deadlineMs, deleteTemplate, isMenuOpen, itemsCol, ordersCol, templatesCol } from '../services/menus'
 import { indexItems, orderTotal } from '../utils/orders'
-import { formatCountdown, formatWhen, formatMoney } from '../utils/format'
+import { formatWhen, formatMoney } from '../utils/format'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Banknote, BookmarkPlus, CheckCheck, CircleAlert, ClipboardList, Lock, Plus, Trash2 } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -141,148 +148,146 @@ async function removeTemplate(t) {
 </script>
 
 <template>
-  <div class="container py-4" style="max-width: 900px">
-    <div class="d-flex align-items-center mb-3">
-      <h1 class="h3 mb-0 me-auto">My menus</h1>
+  <div class="page py-6 sm:py-8">
+    <div class="mb-6 flex items-center justify-between gap-3">
+      <h1 class="text-2xl font-semibold">My menus</h1>
       <NewMenuButton />
     </div>
 
-    <ul class="nav nav-underline mb-3" role="tablist">
-      <li class="nav-item" role="presentation">
-        <button class="nav-link" :class="{ active: tab === 'menus' }" role="tab" :aria-selected="tab === 'menus'" @click="setTab('menus')">
-          <i class="bi bi-journal-text me-1"></i>Menus
-          <span class="badge rounded-pill bg-body-secondary text-body ms-1">{{ menus.length }}</span>
-        </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link" :class="{ active: tab === 'templates' }" role="tab" :aria-selected="tab === 'templates'" @click="setTab('templates')">
-          <i class="bi bi-bookmark me-1"></i>Templates
-          <span class="badge rounded-pill bg-body-secondary text-body ms-1">{{ templates.length }}</span>
-        </button>
-      </li>
-    </ul>
+    <Alert v-if="error" variant="destructive" class="mb-6">
+      <CircleAlert />
+      <AlertDescription>{{ error }}</AlertDescription>
+    </Alert>
 
-    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+    <Tabs :model-value="tab" class="gap-6" @update:model-value="setTab">
+      <TabsList class="sm:w-80">
+        <TabsTrigger value="menus">Menus<span class="text-xs text-muted-foreground tabular-nums">{{ menus.length }}</span></TabsTrigger>
+        <TabsTrigger value="templates">Templates<span class="text-xs text-muted-foreground tabular-nums">{{ templates.length }}</span></TabsTrigger>
+      </TabsList>
 
-    <!-- ===== Menus tab ===== -->
-    <div v-if="tab === 'menus'" role="tabpanel">
-      <div v-if="!loaded.menus" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+      <!-- ===== Menus tab ===== -->
+      <TabsContent value="menus">
+        <div v-if="!loaded.menus && !error" class="flex flex-col gap-3" role="status" aria-label="Loading your menus">
+          <Skeleton class="h-6 w-24" />
+          <Skeleton class="h-20 rounded-xl" />
+          <Skeleton class="mt-6 h-6 w-24" />
+          <Skeleton class="h-52 rounded-xl" />
+        </div>
 
-      <div v-else-if="!menus.length" class="empty-state">
-        <i class="bi bi-journal-plus fs-1 text-body-secondary"></i>
-        <p class="mt-2 mb-3">You haven't made a menu yet.</p>
-        <RouterLink :to="{ name: 'menu-new' }" class="btn btn-primary">Create your first menu</RouterLink>
-      </div>
+        <Empty v-else-if="loaded.menus && !menus.length">
+          <EmptyHeader>
+            <EmptyMedia><ClipboardList /></EmptyMedia>
+            <EmptyTitle>You haven't made a menu yet.</EmptyTitle>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button as-child><RouterLink :to="{ name: 'menu-new' }">Create your first menu</RouterLink></Button>
+          </EmptyContent>
+        </Empty>
 
-      <template v-else>
-        <section class="mb-5">
-          <h2 class="section-head">Open · {{ openMenus.length }}</h2>
-          <div>
-            <ul class="list-group list-flat">
-              <RouterLink
-                v-for="m in openMenus"
-                :key="m.id"
-                :to="{ name: 'menu', params: { id: m.id } }"
-                class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-2 py-3"
-              >
-                <div class="me-auto">
-                  <div class="fw-semibold">
-                    {{ m.title }}
-                    <i v-if="m.visibility === 'private'" class="bi bi-lock-fill text-body-secondary small ms-1" title="Private"></i>
-                  </div>
-                  <div class="small text-body-secondary">
-                    <template v-if="stats[m.id]">{{ plural(stats[m.id].count, 'order') }} · {{ formatMoney(stats[m.id].totalCents) }}</template>
-                  </div>
-                </div>
-                <span v-if="m.closesAt" class="small text-body-secondary"><i class="bi bi-clock me-1"></i>{{ formatCountdown(m.closesAt.toMillis() - now) }}</span>
-                <span v-else class="icon-inline text-body-secondary px-1" title="No deadline" aria-label="No deadline"><i class="bi bi-infinity"></i></span>
-                <LiveBadge />
-              </RouterLink>
-              <li v-if="!openMenus.length" class="list-group-item text-body-secondary small py-3">
-                Nothing open right now. Start a new menu, or reopen a closed one.
+        <template v-else-if="loaded.menus">
+          <section>
+            <h2 class="section-title mb-3">Open <span class="font-normal text-muted-foreground tabular-nums">{{ openMenus.length }}</span></h2>
+            <ul v-if="openMenus.length" class="list-panel">
+              <li v-for="m in openMenus" :key="m.id">
+                <RouterLink
+                  :to="{ name: 'menu', params: { id: m.id } }"
+                  class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm outline-none transition-colors hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+                >
+                  <span class="min-w-0">
+                    <span class="flex items-center gap-1.5">
+                      <span class="truncate text-base font-medium">{{ m.title }}</span>
+                      <Lock v-if="m.visibility === 'private'" class="size-3.5 shrink-0 text-muted-foreground" role="img" aria-label="Private" />
+                    </span>
+                    <span v-if="stats[m.id]" class="text-muted-foreground tabular-nums">{{ plural(stats[m.id].count, 'order') }}, {{ formatMoney(stats[m.id].totalCents) }}</span>
+                  </span>
+                  <DeadlineBadge :menu="m" :now="now" />
+                </RouterLink>
               </li>
             </ul>
-          </div>
-        </section>
+            <p v-else class="text-sm text-muted-foreground">Nothing open right now. Start a new menu, or reopen a closed one.</p>
+          </section>
 
-        <section>
-          <h2 class="section-head">
-            <span class="me-auto">Closed · {{ closedMenus.length }}</span>
-            <span v-if="unpaidCount" class="section-aside text-warning-emphasis"><i class="bi bi-cash-coin me-1"></i>{{ plural(unpaidCount, 'order') }} not paid yet</span>
-          </h2>
-          <div>
-            <ul class="list-group list-flat">
-              <RouterLink
-                v-for="m in closedMenus"
-                :key="m.id"
-                :to="{ name: 'menu', params: { id: m.id } }"
-                class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-2 py-3"
-              >
-                <div class="me-auto">
-                  <div class="fw-semibold">
-                    {{ m.title }}
-                    <i v-if="m.visibility === 'private'" class="bi bi-lock-fill text-body-secondary small ms-1" title="Private"></i>
-                  </div>
-                  <div class="small text-body-secondary">
-                    <!-- Deadline passed: it closed then. Otherwise the creator closed it by hand. -->
-                    <template v-if="m.closesAt && m.closesAt.toMillis() <= now">Closed {{ formatWhen(m.closesAt.toDate()) }}</template>
-                    <template v-else-if="m.updatedAt">Closed {{ formatWhen(m.updatedAt.toDate()) }}</template>
-                    <template v-else>Closed</template>
-                    <template v-if="stats[m.id]?.count"> · {{ formatMoney(stats[m.id].totalCents) }}</template>
-                  </div>
-                </div>
-                <template v-if="stats[m.id]">
-                  <span v-if="!stats[m.id].count" class="badge bg-body-secondary text-body-secondary border">No orders</span>
-                  <span
-                    v-else-if="stats[m.id].paid === stats[m.id].count"
-                    class="badge bg-success-subtle text-success-emphasis border border-success-subtle"
-                  ><i class="bi bi-check2-all me-1"></i>All paid</span>
-                  <span v-else class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                    <i class="bi bi-cash-coin me-1"></i>{{ stats[m.id].paid }}/{{ stats[m.id].count }} paid
+          <section class="mt-10">
+            <h2 class="section-title mb-3 justify-between">
+              <span>Closed <span class="font-normal text-muted-foreground tabular-nums">{{ closedMenus.length }}</span></span>
+              <span v-if="unpaidCount" class="flex items-center gap-1.5 text-sm font-medium text-warning">
+                <Banknote class="size-4" />{{ plural(unpaidCount, 'order') }} not paid yet
+              </span>
+            </h2>
+            <ul v-if="closedMenus.length" class="list-panel">
+              <li v-for="m in closedMenus" :key="m.id">
+                <RouterLink
+                  :to="{ name: 'menu', params: { id: m.id } }"
+                  class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm outline-none transition-colors hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+                >
+                  <span class="min-w-0">
+                    <span class="flex items-center gap-1.5">
+                      <span class="truncate text-base font-medium">{{ m.title }}</span>
+                      <Lock v-if="m.visibility === 'private'" class="size-3.5 shrink-0 text-muted-foreground" role="img" aria-label="Private" />
+                    </span>
+                    <span class="text-muted-foreground tabular-nums">
+                      <!-- Deadline passed: it closed then. Otherwise the creator closed it by hand. -->
+                      <template v-if="m.closesAt && m.closesAt.toMillis() <= now">Closed {{ formatWhen(m.closesAt.toDate()) }}</template>
+                      <template v-else-if="m.updatedAt">Closed {{ formatWhen(m.updatedAt.toDate()) }}</template>
+                      <template v-else>Closed</template>
+                      <template v-if="stats[m.id]?.count">, {{ formatMoney(stats[m.id].totalCents) }}</template>
+                    </span>
                   </span>
-                </template>
-              </RouterLink>
-              <li v-if="!closedMenus.length" class="list-group-item text-body-secondary small py-3">Closed menus show up here, so you can track who has paid.</li>
+                  <template v-if="stats[m.id]">
+                    <Badge v-if="!stats[m.id].count" variant="secondary">No orders</Badge>
+                    <Badge v-else-if="stats[m.id].paid === stats[m.id].count" variant="success"><CheckCheck />All paid</Badge>
+                    <Badge v-else variant="warning"><Banknote />{{ stats[m.id].paid }}/{{ stats[m.id].count }} paid</Badge>
+                  </template>
+                </RouterLink>
+              </li>
             </ul>
-          </div>
-        </section>
-      </template>
-    </div>
+            <p v-else class="text-sm text-muted-foreground">Closed menus show up here, so you can track who has paid.</p>
+          </section>
+        </template>
+      </TabsContent>
 
-    <!-- ===== Templates tab ===== -->
-    <div v-else role="tabpanel">
-      <div v-if="!loaded.templates" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+      <!-- ===== Templates tab ===== -->
+      <TabsContent value="templates">
+        <Skeleton v-if="!loaded.templates && !error" class="h-36 rounded-xl" role="status" aria-label="Loading your templates" />
 
-      <div v-else-if="!templates.length" class="empty-state">
-        <i class="bi bi-bookmark-plus fs-1 text-body-secondary"></i>
-        <p class="mt-2 mb-1">No templates yet.</p>
-        <p class="small text-body-secondary mb-0">
-          Open one of your menus and press <strong>Save as template</strong>, or tick
-          <strong>Also save as a template</strong> when creating a menu.
-        </p>
-      </div>
+        <Empty v-else-if="loaded.templates && !templates.length">
+          <EmptyHeader>
+            <EmptyMedia><BookmarkPlus /></EmptyMedia>
+            <EmptyTitle>No templates yet.</EmptyTitle>
+            <EmptyDescription>
+              Open one of your menus and choose <strong class="font-medium text-foreground">Save as template</strong>, or turn on
+              <strong class="font-medium text-foreground">Save as a template</strong> when creating a menu.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
 
-      <div v-else>
-        <ul class="list-group list-flat">
-          <li v-for="t in templatesSorted" :key="t.id" class="list-group-item d-flex align-items-center gap-2 py-3">
-            <div class="me-auto">
-              <div class="fw-semibold">
-                {{ t.title }}
-                <i v-if="t.visibility === 'private'" class="bi bi-lock-fill text-body-secondary small ms-1" title="Private"></i>
+        <ul v-else-if="loaded.templates" class="list-panel">
+          <li v-for="t in templatesSorted" :key="t.id" class="flex items-center gap-1 py-3 pr-2 pl-4 text-sm">
+            <div class="mr-auto min-w-0 pr-2">
+              <div class="flex items-center gap-1.5">
+                <span class="truncate text-base font-medium">{{ t.title }}</span>
+                <Lock v-if="t.visibility === 'private'" class="size-3.5 shrink-0 text-muted-foreground" role="img" aria-label="Private" />
               </div>
-              <div class="small text-body-secondary text-truncate" style="max-width: 32rem">
+              <div class="truncate text-muted-foreground">
                 {{ plural(t.items.length, 'item') }}<template v-if="t.items.length">: {{ t.items.map((i) => i.name).join(', ') }}</template>
               </div>
             </div>
-            <RouterLink :to="{ name: 'menu-new', query: { template: t.id } }" class="btn btn-sm btn-primary">
-              <i class="bi bi-plus-lg me-1"></i>Use
-            </RouterLink>
-            <button class="btn btn-sm btn-link link-danger" title="Delete template" :aria-label="`Delete template ${t.title}`" @click="removeTemplate(t)">
-              <i class="bi bi-trash"></i>
-            </button>
+            <Button as-child variant="outline" size="sm">
+              <RouterLink :to="{ name: 'menu-new', query: { template: t.id } }"><Plus />Use</RouterLink>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="text-muted-foreground hover:text-destructive"
+              title="Delete template"
+              :aria-label="`Delete template ${t.title}`"
+              @click="removeTemplate(t)"
+            >
+              <Trash2 />
+            </Button>
           </li>
         </ul>
-      </div>
-    </div>
+      </TabsContent>
+    </Tabs>
   </div>
 </template>

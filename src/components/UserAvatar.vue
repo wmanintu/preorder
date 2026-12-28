@@ -24,8 +24,8 @@ const initials = computed(() =>
     .join(''),
 )
 
-// Pick a stable color per person.
-const colors = ['#0d6efd', '#6f42c1', '#d63384', '#fd7e14', '#198754', '#20c997', '#0dcaf0', '#dc3545']
+// Pick a stable color per person. All dark enough for white initials.
+const colors = ['#3b5bab', '#6d4aa3', '#a83a72', '#a8501c', '#2f6f43', '#1f7570', '#2a6c94', '#a93b3b']
 const color = computed(() => {
   const key = props.uid || label.value
   let hash = 0
@@ -42,14 +42,14 @@ const box = computed(() => ({ width: `${props.size}px`, height: `${props.size}px
     :src="picture"
     alt=""
     aria-hidden="true"
-    class="rounded-circle object-fit-cover flex-shrink-0"
+    class="shrink-0 rounded-full object-cover"
     :style="box"
     referrerpolicy="no-referrer"
   />
   <span
     v-else
     aria-hidden="true"
-    class="rounded-circle d-inline-flex align-items-center justify-content-center text-white fw-semibold flex-shrink-0"
+    class="inline-flex shrink-0 items-center justify-center rounded-full leading-none font-semibold text-white"
     :style="{ ...box, backgroundColor: color, fontSize: `${Math.round(size * 0.4)}px` }"
   >{{ initials }}</span>
 </template>

@@ -11,7 +11,7 @@ function savedMode() {
 }
 
 /** Light / dark / auto (follow the device). Starts on auto until the person picks one,
- * then their pick is saved in localStorage. Uses Bootstrap 5.3's data-bs-theme attribute. */
+ * then their pick is saved in localStorage. Dark is the .dark class on <html>. */
 export const useThemeStore = defineStore('theme', () => {
   const mode = ref(savedMode())
 
@@ -21,7 +21,7 @@ export const useThemeStore = defineStore('theme', () => {
 
   const resolved = computed(() => (mode.value === 'auto' ? (systemDark.value ? 'dark' : 'light') : mode.value))
 
-  watchEffect(() => document.documentElement.setAttribute('data-bs-theme', resolved.value))
+  watchEffect(() => document.documentElement.classList.toggle('dark', resolved.value === 'dark'))
 
   function setMode(value) {
     if (!MODES.includes(value)) return

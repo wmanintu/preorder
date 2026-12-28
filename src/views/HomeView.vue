@@ -4,13 +4,19 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuthStore } from '../stores/auth'
 import { useNow } from '../composables/useNow'
-import LiveBadge from '../components/LiveBadge.vue'
+import DeadlineBadge from '../components/DeadlineBadge.vue'
 import AvatarStack from '../components/AvatarStack.vue'
 import MenuCreator from '../components/MenuCreator.vue'
 import NewMenuButton from '../components/NewMenuButton.vue'
 import { closedMs, deadlineMs, isMenuOpen, itemsCol, ordersCol, watchJoinedMenus } from '../services/menus'
-import { formatCountdown, formatMoney, formatWhen } from '../utils/format'
+import { formatMoney, formatWhen } from '../utils/format'
 import { indexItems, orderItemCount, orderLines, orderTotal } from '../utils/orders'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Skeleton } from '@/components/ui/skeleton'
+import { CircleAlert, CircleCheck, Lock, UtensilsCrossed } from '@lucide/vue'
 
 // Home: what's open for pre-order right now, then menus that have closed. Managing your
 // own menus and templates lives on the My menus page.
@@ -118,13 +124,13 @@ function listenOrders(id) {
   })
 }
 
-// "2× Khao Soi, 1× Spring Rolls · ฿270" for a menu I've ordered from.
-function myOrderText(menuId) {
+// { lines: "2× Khao Soi, 1× Spring Rolls", total: "฿270" } for a menu I've ordered from, else null.
+function myOrderSummary(menuId) {
   const order = myOrderByMenu.value[menuId]
   const items = itemsByMenu.value[menuId]
-  if (!order || !items) return ''
+  if (!order || !items) return null
   const lines = orderLines(order, items).map(([id, n]) => `${n}× ${items[id].name}`).join(', ')
-  return `${lines} · ${formatMoney(orderTotal(order, items))}`
+  return { lines, total: formatMoney(orderTotal(order, items)) }
 }
 
 watch(
@@ -151,95 +157,106 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="container py-4">
-    <div class="d-flex align-items-center mb-3">
-      <h1 class="h3 mb-0 me-auto">Hi, {{ authStore.user?.displayName || 'there' }} 👋</h1>
+  <div class="page py-6 sm:py-8">
+    <div class="mb-8 flex items-center justify-between gap-3">
+      <h1 class="min-w-0 text-2xl font-semibold wrap-break-word">Hi, {{ authStore.user?.displayName || 'there' }}</h1>
       <NewMenuButton v-if="uid" />
     </div>
 
-    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+    <Alert v-if="error" variant="destructive" class="mb-6">
+      <CircleAlert />
+      <AlertDescription>{{ error }}</AlertDescription>
+    </Alert>
 
-    <section class="mb-4">
-      <h2 class="section-head"><i class="bi bi-basket"></i>Open for pre-order</h2>
-      <div v-if="!loaded" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
-      <div v-else-if="!openMenus.length" class="empty-state">
-        <i class="bi bi-cup-hot fs-1 text-body-secondary"></i>
-        <p class="mt-2 mb-1 fw-semibold">Nothing to pre-order right now</p>
-        <p class="small text-body-secondary mb-0">When a friend opens a menu it shows up here. Or start one yourself.</p>
-        <RouterLink v-if="!uid" :to="{ name: 'login' }" class="btn btn-primary mt-3">Sign in to make a menu</RouterLink>
+    <section>
+      <h2 class="section-title mb-3">Open for pre-order</h2>
+      <div v-if="!loaded && !error" class="grid gap-3 sm:grid-cols-2" role="status" aria-label="Loading menus">
+        <Skeleton v-for="n in 2" :key="n" class="h-44 rounded-xl" />
       </div>
-      <div v-else class="list-group list-flat">
-        <RouterLink
-          v-for="m in openMenus"
-          :key="m.id"
-          :to="{ name: 'menu', params: { id: m.id } }"
-          class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-3 py-3"
-        >
-          <div class="me-auto" style="min-width: 0">
-            <div class="fw-semibold text-body-emphasis">{{ m.title }}</div>
-            <!-- Names and photos are for signed-in friends only. -->
-            <div v-if="uid" class="small"><MenuCreator :uid="m.ownerId" /></div>
-            <div v-if="m.description" class="small text-body-secondary text-truncate">{{ m.description }}</div>
-            <div class="mt-1 d-flex flex-wrap align-items-center gap-1">
-              <LiveBadge />
-              <span v-if="m.closesAt" class="badge bg-body-secondary text-body border"><i class="bi bi-clock me-1"></i>{{ formatCountdown(m.closesAt.toMillis() - now) }}</span>
-              <span v-else class="icon-inline text-body-secondary px-1" title="No deadline" aria-label="No deadline"><i class="bi bi-infinity"></i></span>
-              <span v-if="m.visibility === 'private'" class="badge bg-dark-subtle text-dark-emphasis border"><i class="bi bi-lock-fill me-1"></i>private</span>
+      <Empty v-else-if="loaded && !openMenus.length">
+        <EmptyHeader>
+          <EmptyMedia><UtensilsCrossed /></EmptyMedia>
+          <EmptyTitle>Nothing to pre-order right now</EmptyTitle>
+          <EmptyDescription>When a friend opens a menu it shows up here. Or start one yourself.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent v-if="!uid">
+          <Button as-child><RouterLink :to="{ name: 'login' }">Sign in to make a menu</RouterLink></Button>
+        </EmptyContent>
+      </Empty>
+      <!-- Open menus are what people come for: big cards, two across when there's room. -->
+      <ul v-else class="grid gap-3" :class="openMenus.length > 1 ? 'sm:grid-cols-2' : ''">
+        <li v-for="m in openMenus" :key="m.id" class="min-w-0">
+          <RouterLink
+            :to="{ name: 'menu', params: { id: m.id } }"
+            class="flex h-full flex-col rounded-xl border bg-card outline-none transition-colors hover:border-input focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <div class="flex flex-1 flex-col gap-2 p-4">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <DeadlineBadge :menu="m" :now="now" />
+                <Badge v-if="m.visibility === 'private'" variant="outline"><Lock />Private</Badge>
+              </div>
+              <h3 class="text-lg leading-snug font-semibold wrap-break-word">{{ m.title }}</h3>
+              <p v-if="m.description" class="line-clamp-2 text-sm text-muted-foreground">{{ m.description }}</p>
+              <p v-if="m.closesAt" class="text-sm text-muted-foreground">Closes {{ formatWhen(m.closesAt.toDate()) }}</p>
+              <!-- Names and photos are for signed-in friends only. -->
+              <div v-if="uid" class="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1 text-sm">
+                <MenuCreator :uid="m.ownerId" />
+                <span v-if="ordersByMenu[m.id]?.length" class="flex items-center gap-2 text-muted-foreground">
+                  <AvatarStack :people="ordersByMenu[m.id]" :max="4" :size="24" />
+                  {{ ordersByMenu[m.id].length }} ordered
+                </span>
+              </div>
             </div>
             <!-- Your own order on this menu -->
             <template v-if="uid && m.id in myOrderByMenu">
-              <div v-if="myOrderText(m.id)" class="small mt-2 text-success-emphasis text-truncate">
-                <i class="bi bi-check-circle-fill me-1"></i>You: {{ myOrderText(m.id) }}
+              <div v-if="myOrderSummary(m.id)" class="flex items-center gap-2 border-t px-4 py-3 text-sm text-success">
+                <CircleCheck class="size-4 shrink-0" />
+                <span class="min-w-0 truncate">You: {{ myOrderSummary(m.id).lines }}</span>
+                <span class="ml-auto shrink-0 font-semibold tabular-nums">{{ myOrderSummary(m.id).total }}</span>
               </div>
-              <div v-else class="small mt-2 text-body-secondary"><i class="bi bi-circle me-1"></i>You haven't ordered yet</div>
+              <div v-else class="border-t px-4 py-3 text-sm text-muted-foreground">You haven't ordered yet</div>
             </template>
-          </div>
-          <div v-if="uid" class="d-flex align-items-center gap-2 small text-body-secondary">
-            <template v-if="ordersByMenu[m.id]?.length">
-              <AvatarStack :people="ordersByMenu[m.id]" :max="5" :size="28" />
-              <span>{{ ordersByMenu[m.id].length }} ordered</span>
-            </template>
-          </div>
-          <i class="bi bi-chevron-right text-body-tertiary d-none d-sm-inline"></i>
-        </RouterLink>
-      </div>
+          </RouterLink>
+        </li>
+      </ul>
     </section>
 
-    <section v-if="closedMenus.length" class="mb-4">
-      <h2 class="section-head"><i class="bi bi-clock-history"></i>Closed</h2>
-      <div class="list-group list-flat">
-        <RouterLink
-          v-for="m in shownClosed"
-          :key="m.id"
-          :to="{ name: 'menu', params: { id: m.id } }"
-          class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-3 py-3"
-        >
-          <div class="me-auto" style="min-width: 0">
-            <div class="fw-semibold">
-              {{ m.title }}
-              <i v-if="m.visibility === 'private'" class="bi bi-lock-fill text-body-secondary small ms-1" title="Private"></i>
-            </div>
-            <div v-if="uid" class="small"><MenuCreator :uid="m.ownerId" /></div>
-            <div class="small text-body-secondary">Closed {{ formatWhen(new Date(closedMs(m, now))) }}</div>
+    <!-- Closed menus are the archive: compact rows. -->
+    <section v-if="closedMenus.length" class="mt-10">
+      <h2 class="section-title mb-3">Closed</h2>
+      <ul class="list-panel">
+        <li v-for="m in shownClosed" :key="m.id">
+          <RouterLink
+            :to="{ name: 'menu', params: { id: m.id } }"
+            class="flex flex-col gap-1 px-4 py-3 text-sm outline-none transition-colors hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+          >
+            <span class="flex items-center gap-3">
+              <span class="mr-auto min-w-0 truncate text-base font-medium">{{ m.title }}</span>
+              <Lock v-if="m.visibility === 'private'" class="-ml-1.5 size-3.5 shrink-0 text-muted-foreground" role="img" aria-label="Private" />
+              <span v-if="uid && ordersByMenu[m.id]?.length" class="flex shrink-0 items-center gap-2 text-muted-foreground">
+                <AvatarStack :people="ordersByMenu[m.id]" :max="3" :size="22" />
+                {{ ordersByMenu[m.id].length }} ordered
+              </span>
+            </span>
+            <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+              <MenuCreator v-if="uid" :uid="m.ownerId" :size="18" />
+              <span>Closed {{ formatWhen(new Date(closedMs(m, now))) }}</span>
+            </span>
             <!-- Your own order, and whether you've paid (not on your own menu) -->
-            <div v-if="uid && myOrderText(m.id)" class="small mt-2 d-flex gap-2">
-              <span class="text-truncate">You: {{ myOrderText(m.id) }}</span>
+            <span v-if="uid && myOrderSummary(m.id)" class="flex items-center gap-2">
+              <span class="min-w-0 truncate">You: {{ myOrderSummary(m.id).lines }}</span>
+              <span class="ml-auto shrink-0 font-medium tabular-nums">{{ myOrderSummary(m.id).total }}</span>
               <template v-if="m.ownerId !== uid">
-                <span v-if="myOrderByMenu[m.id].paid" class="flex-shrink-0 text-success-emphasis">Paid</span>
-                <span v-else class="flex-shrink-0 text-warning-emphasis">Not paid yet</span>
+                <Badge v-if="myOrderByMenu[m.id].paid" variant="success">Paid</Badge>
+                <Badge v-else variant="warning">Not paid yet</Badge>
               </template>
-            </div>
-          </div>
-          <div v-if="uid && ordersByMenu[m.id]?.length" class="d-flex align-items-center gap-2 small text-body-secondary">
-            <AvatarStack :people="ordersByMenu[m.id]" :max="5" :size="28" />
-            <span>{{ ordersByMenu[m.id].length }} ordered</span>
-          </div>
-          <i class="bi bi-chevron-right text-body-tertiary d-none d-sm-inline"></i>
-        </RouterLink>
-      </div>
-      <button v-if="closedMenus.length > CLOSED_SHOWN" class="btn btn-link btn-sm px-0 mt-2 text-decoration-none" @click="showAllClosed = !showAllClosed">
+            </span>
+          </RouterLink>
+        </li>
+      </ul>
+      <Button v-if="closedMenus.length > CLOSED_SHOWN" variant="ghost" class="mt-2 w-full text-muted-foreground" @click="showAllClosed = !showAllClosed">
         {{ showAllClosed ? 'Show fewer' : `Show ${closedMenus.length - CLOSED_SHOWN} more` }}
-      </button>
+      </Button>
     </section>
   </div>
 </template>

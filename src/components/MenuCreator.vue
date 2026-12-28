@@ -20,12 +20,11 @@ const name = computed(() => profiles.profiles[props.uid]?.displayName || 'a frie
 </script>
 
 <template>
-  <span class="d-inline-flex align-items-center gap-1 text-body-secondary text-truncate mw-100">
+  <span class="inline-flex max-w-full min-w-0 items-center gap-1.5 text-muted-foreground">
     <UserAvatar :uid="uid" :size="size" />
-    <span class="text-truncate">
+    <span class="truncate">
       {{ prefix }}
-      <span v-if="isMe" class="fw-semibold text-body-emphasis">you</span>
-      <span v-else class="fw-semibold text-body-emphasis">{{ name }}</span>
+      <span class="font-medium text-foreground">{{ isMe ? 'you' : name }}</span>
     </span>
   </span>
 </template>

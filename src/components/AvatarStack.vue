@@ -25,27 +25,15 @@ const overlap = computed(() => `-${Math.round(props.size * 0.3)}px`)
 </script>
 
 <template>
-  <div v-if="people.length" class="avatar-stack d-inline-flex align-items-center" role="img" :aria-label="label" :title="label">
-    <span v-for="(p, i) in shown" :key="p.uid" class="avatar-stack-item" :style="{ marginLeft: i ? overlap : 0 }">
+  <div v-if="people.length" class="inline-flex shrink-0 items-center" role="img" :aria-label="label" :title="label">
+    <!-- A ring in the card color separates the overlapping circles, in both themes. -->
+    <span v-for="(p, i) in shown" :key="p.uid" class="inline-flex rounded-full ring-2 ring-card" :style="{ marginLeft: i ? overlap : 0 }">
       <UserAvatar :uid="p.uid" :name="p.name" :size="size" />
     </span>
     <span
       v-if="extra"
-      class="avatar-stack-item avatar-stack-more rounded-circle d-inline-flex align-items-center justify-content-center fw-semibold"
-      :style="{ marginLeft: overlap, width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.38)}px` }"
+      class="inline-flex items-center justify-center rounded-full bg-secondary font-semibold text-secondary-foreground ring-2 ring-card"
+      :style="{ marginLeft: overlap, width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.4)}px` }"
     >+{{ extra }}</span>
   </div>
 </template>
-
-<style scoped>
-.avatar-stack-item {
-  display: inline-flex;
-  border-radius: 50%;
-  /* A ring in the page color separates the overlapping circles, in both themes. */
-  box-shadow: 0 0 0 2px var(--bs-body-bg);
-}
-.avatar-stack-more {
-  background-color: var(--bs-secondary-bg);
-  color: var(--bs-emphasis-color);
-}
-</style>

@@ -4,6 +4,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useToastsStore } from '../stores/toasts'
 import { joinMenu } from '../services/menus'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Spinner } from '@/components/ui/spinner'
+import { Lock } from '@lucide/vue'
 
 const props = defineProps({ id: { type: String, required: true } })
 const route = useRoute()
@@ -32,16 +36,19 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="container py-5 text-center" style="max-width: 480px">
-    <template v-if="!error">
-      <div class="spinner-border text-primary mb-3"></div>
-      <p>Joining the menu…</p>
-    </template>
-    <template v-else>
-      <i class="bi bi-lock text-body-secondary" style="font-size: 2.5rem"></i>
-      <h1 class="h5 mt-2">Can't join this menu</h1>
-      <p class="text-body-secondary">{{ error }}</p>
-      <RouterLink :to="{ name: 'home' }" class="btn btn-primary">Go home</RouterLink>
-    </template>
+  <div class="page py-12">
+    <p v-if="!error" class="flex items-center justify-center gap-3 py-10 text-muted-foreground">
+      <Spinner class="size-5" />Joining the menu…
+    </p>
+    <Empty v-else class="border-none">
+      <EmptyHeader>
+        <EmptyMedia><Lock /></EmptyMedia>
+        <EmptyTitle><h1 class="text-xl font-semibold">Can't join this menu</h1></EmptyTitle>
+        <EmptyDescription>{{ error }}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button as-child><RouterLink :to="{ name: 'home' }">Go home</RouterLink></Button>
+      </EmptyContent>
+    </Empty>
   </div>
 </template>

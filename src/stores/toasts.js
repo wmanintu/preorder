@@ -10,7 +10,7 @@ export const useToastsStore = defineStore('toasts', () => {
   let seq = 0
 
   /**
-   * title, body: text. variant: Bootstrap color (success, warning, danger, info, primary, secondary).
+   * title, body: text. variant: picks the icon (success, warning, danger, info, primary, secondary).
    * to: optional route to open on click. desktop: also show a system notification when the tab is hidden.
    */
   function push({ title, body = '', variant = 'primary', to = null, timeout = 8000, desktop = true }) {

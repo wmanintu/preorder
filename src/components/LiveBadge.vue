@@ -1,6 +1,13 @@
+<script setup>
+import { Badge } from '@/components/ui/badge'
+</script>
+
 <!-- "● Open": the menu is taking orders right now. -->
 <template>
-  <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle d-inline-flex align-items-center gap-1">
-    <span class="live-dot" aria-hidden="true"></span>Open
-  </span>
+  <Badge variant="success" class="gap-1.5">
+    <span class="relative inline-flex size-2 rounded-full bg-current" aria-hidden="true">
+      <span class="absolute inset-0 animate-ping rounded-full bg-current"></span>
+    </span>
+    Open
+  </Badge>
 </template>

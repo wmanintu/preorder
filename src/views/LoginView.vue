@@ -2,6 +2,14 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import GoogleIcon from '../components/GoogleIcon.vue'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Spinner } from '@/components/ui/spinner'
+import { ArrowLeft } from '@lucide/vue'
 
 const authStore = useAuthStore()
 const route = useRoute()
@@ -80,86 +88,79 @@ function submit() {
 </script>
 
 <template>
-  <div class="container py-5" style="max-width: 420px">
-    <h1 class="h3 mb-4">{{ mode === 'signup' ? 'Create an account' : mode === 'reset' ? 'Reset your password' : 'Sign in' }}</h1>
+  <div class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-20 sm:pt-24">
+    <Card>
+      <CardContent class="flex flex-col gap-5">
+        <h1 class="text-2xl font-semibold">{{ mode === 'signup' ? 'Create an account' : mode === 'reset' ? 'Reset your password' : 'Sign in' }}</h1>
 
-    <div>
-      <!-- Forgot password -->
-      <div v-if="mode === 'reset'">
-        <template v-if="resetSent">
-          <div class="alert alert-success small">
-            If there's an account for <strong>{{ email.trim() }}</strong>, we've sent it a link to choose a new password.
-            Check your inbox (and spam folder).
-          </div>
-          <button type="button" class="btn btn-primary w-100" @click="setMode('signin')">Back to sign in</button>
-          <div class="text-center mt-3 small">
-            <a href="#" @click.prevent="resetSent = false">Didn't get it? Send again</a>
-          </div>
-        </template>
-        <form v-else @submit.prevent="submit">
-          <p class="small text-body-secondary">Enter the email you sign in with. We'll send you a link to choose a new password.</p>
-          <div class="mb-3">
-            <label class="form-label" for="reset-email">Email</label>
-            <input id="reset-email" v-model="email" type="email" class="form-control" required autocomplete="email" />
-          </div>
-          <div v-if="error" class="alert alert-danger py-2 small">{{ error }}</div>
-          <button type="submit" class="btn btn-primary w-100" :disabled="busy">
-            <span v-if="busy" class="spinner-border spinner-border-sm me-2"></span>Send reset link
-          </button>
-          <div class="text-center mt-3 small">
-            <a href="#" @click.prevent="setMode('signin')">Back to sign in</a>
-          </div>
-        </form>
-      </div>
-
-      <div v-else>
-        <button class="btn btn-secondary w-100 mb-3" :disabled="busy" @click="run(authStore.signInWithGoogle)">
-          <i class="bi bi-google me-2"></i>Continue with Google
-        </button>
-
-        <div class="text-center text-body-secondary small my-3">or use email</div>
-
-        <form @submit.prevent="submit">
-          <div v-if="mode === 'signup'" class="mb-3">
-            <label class="form-label" for="name">Your name</label>
-            <input id="name" v-model="displayName" class="form-control" required autocomplete="name" />
-          </div>
-          <div class="mb-3">
-            <label class="form-label" for="email">Email</label>
-            <input id="email" v-model="email" type="email" class="form-control" required autocomplete="email" />
-          </div>
-          <div class="mb-3">
-            <div class="d-flex align-items-baseline">
-              <label class="form-label me-auto" for="password">Password</label>
-              <a v-if="mode === 'signin'" href="#" class="small" @click.prevent="setMode('reset')">Forgot password?</a>
+        <!-- Forgot password -->
+        <template v-if="mode === 'reset'">
+          <template v-if="resetSent">
+            <Alert variant="success" role="status">
+              <AlertDescription>
+                If there's an account for <strong>{{ email.trim() }}</strong>, we've sent it a link to choose a new password.
+                Check your inbox (and spam folder).
+              </AlertDescription>
+            </Alert>
+            <Button type="button" @click="setMode('signin')">Back to sign in</Button>
+            <Button type="button" variant="link" @click="resetSent = false">Didn't get it? Send again</Button>
+          </template>
+          <form v-else class="flex flex-col gap-4" @submit.prevent="submit">
+            <p class="text-sm text-muted-foreground">Enter the email you sign in with. We'll send you a link to choose a new password.</p>
+            <div class="grid gap-2">
+              <Label for="reset-email">Email</Label>
+              <Input id="reset-email" v-model="email" type="email" required autocomplete="email" />
             </div>
-            <input
-              id="password"
-              v-model="password"
-              type="password"
-              class="form-control"
-              required
-              minlength="6"
-              :autocomplete="mode === 'signup' ? 'new-password' : 'current-password'"
-            />
+            <Alert v-if="error" variant="destructive"><AlertDescription>{{ error }}</AlertDescription></Alert>
+            <Button type="submit" :disabled="busy"><Spinner v-if="busy" />Send reset link</Button>
+            <Button type="button" variant="link" @click="setMode('signin')">Back to sign in</Button>
+          </form>
+        </template>
+
+        <template v-else>
+          <Button variant="outline" :disabled="busy" @click="run(authStore.signInWithGoogle)"><GoogleIcon />Continue with Google</Button>
+
+          <div class="flex items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+            or use email
           </div>
 
-          <div v-if="error" class="alert alert-danger py-2 small">{{ error }}</div>
+          <form class="flex flex-col gap-4" @submit.prevent="submit">
+            <div v-if="mode === 'signup'" class="grid gap-2">
+              <Label for="name">Your name</Label>
+              <Input id="name" v-model="displayName" required autocomplete="name" />
+            </div>
+            <div class="grid gap-2">
+              <Label for="email">Email</Label>
+              <Input id="email" v-model="email" type="email" required autocomplete="email" />
+            </div>
+            <div class="grid gap-2">
+              <Label for="password">Password</Label>
+              <Input
+                id="password"
+                v-model="password"
+                type="password"
+                required
+                minlength="6"
+                :autocomplete="mode === 'signup' ? 'new-password' : 'current-password'"
+              />
+              <!-- After the box, so Tab goes from the email straight to the password. -->
+              <Button v-if="mode === 'signin'" type="button" variant="link" class="-my-1 justify-self-end px-0" @click="setMode('reset')">
+                Forgot password?
+              </Button>
+            </div>
 
-          <button type="submit" class="btn btn-primary w-100" :disabled="busy">
-            <span v-if="busy" class="spinner-border spinner-border-sm me-2"></span>
-            {{ mode === 'signup' ? 'Create account' : 'Sign in' }}
-          </button>
-        </form>
+            <Alert v-if="error" variant="destructive"><AlertDescription>{{ error }}</AlertDescription></Alert>
 
-        <div class="text-center mt-3 small">
-          <a v-if="mode === 'signin'" href="#" @click.prevent="setMode('signup')">New here? Create an account</a>
-          <a v-else href="#" @click.prevent="setMode('signin')">Already have an account? Sign in</a>
-        </div>
-      </div>
-      <div class="text-center mt-4 pt-3 border-top small">
-        <RouterLink to="/" class="link-secondary"><i class="bi bi-arrow-left me-1"></i>Just browsing? See open menus</RouterLink>
-      </div>
-    </div>
+            <Button type="submit" :disabled="busy"><Spinner v-if="busy" />{{ mode === 'signup' ? 'Create account' : 'Sign in' }}</Button>
+          </form>
+
+          <Button v-if="mode === 'signin'" type="button" variant="link" @click="setMode('signup')">New here? Create an account</Button>
+          <Button v-else type="button" variant="link" @click="setMode('signin')">Already have an account? Sign in</Button>
+        </template>
+      </CardContent>
+    </Card>
+    <Button as-child variant="ghost" class="self-center text-muted-foreground">
+      <RouterLink to="/"><ArrowLeft />Just browsing? See open menus</RouterLink>
+    </Button>
   </div>
 </template>
