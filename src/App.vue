@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onUnmounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useProfilesStore } from './stores/profiles'
 import { useToastsStore } from './stores/toasts'
@@ -41,6 +41,13 @@ watch(
 )
 onUnmounted(() => stopNotifier?.())
 
+// Signed-in-only pages can't draw without a user. Signing out in another tab signs this one out
+// too, so hide such a page at once and go Home.
+const pageAllowed = computed(() => !!authStore.user || !route.meta.requiresAuth)
+watch(pageAllowed, (allowed) => {
+  if (!allowed) router.replace({ name: 'home' })
+})
+
 // Name shown in the account menu (your latest profile name first).
 const myName = computed(
   () => profiles.profiles[authStore.user?.uid]?.displayName || authStore.user?.displayName || authStore.user?.email || 'You',
@@ -62,12 +69,14 @@ const tools = [
 ]
 
 async function signOut() {
+  // Go Home first: signed-out visitors can still browse public menus. If they chose to stay
+  // with an unsaved order, they stay signed in too.
+  const failure = await router.push({ name: 'home' })
+  if (isNavigationFailure(failure, NavigationFailureType.aborted)) return
   stopNotifier?.()
   stopNotifier = null
   profiles.reset()
   await authStore.signOut()
-  // Signed-out visitors can still browse public menus.
-  router.push({ name: 'home' })
 }
 </script>
 
@@ -124,7 +133,7 @@ async function signOut() {
 
   <main class="flex-[1_0_auto]">
     <!-- Remount pages when someone signs in or out, so they reload with the right access. -->
-    <RouterView :key="authStore.user?.uid || 'guest'" />
+    <RouterView v-if="pageAllowed" :key="authStore.user?.uid || 'guest'" />
   </main>
 
   <footer class="mt-16 border-t">
