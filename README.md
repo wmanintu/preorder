@@ -27,6 +27,9 @@ npm.cmd run seed:live          # add the public ones to the REAL database (uses 
 npm.cmd run seed:live:remove   # take out again
 ```
 
+The same two live commands can run on GitHub, under Actions > Mock data > Run workflow. That needs the
+`FIREBASE_SERVICE_ACCOUNT` key's account to also have the Cloud Datastore User role.
+
 Test accounts in the emulator (local only, password `emu-test-7391`):
 `tester@example.test` ("Test Friend", owns most mock menus) and `friend2@example.test` ("Bee").
 

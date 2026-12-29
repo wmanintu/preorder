@@ -1,0 +1,35 @@
+# Adds the mock friends and public mock menus to the REAL database, or takes them out again.
+# Started by hand only. It never touches anything whose id doesn't start with "mock-".
+# The service account behind FIREBASE_SERVICE_ACCOUNT needs the "Cloud Datastore User" role.
+name: Mock data
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Add or remove the mock data
+        type: choice
+        options: [add, remove]
+        default: add
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mock-data
+
+jobs:
+  mock-data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Change the mock data
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          if [ "$ACTION" = remove ]; then
+            node scripts/seed.mjs --live --remove
+          else
+            node scripts/seed.mjs --live
+          fi

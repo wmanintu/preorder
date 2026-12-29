@@ -6,9 +6,12 @@
 //
 // Without --live it only talks to 127.0.0.1. With --live it uses your `firebase login`, and
 // adds names and public menus only: no login accounts, private menus or templates.
-// Run it again any time: mock menus go back to how they started. They are all closed, as past orders.
+// On GitHub (the "Mock data" action) it uses the FIREBASE_SERVICE_ACCOUNT key instead of a login.
+// Run it again any time: mock menus go back to how they started. Two are open for a few hours to a
+// day, the rest are closed, as past orders.
 // Everything it makes has an id starting with "mock-", and it refuses to write or delete anything else.
 import { execSync } from 'node:child_process'
+import { createSign } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -38,10 +41,39 @@ async function localRequest(method, url, body) {
   return data
 }
 
-// Requests to Firestore: the emulator, or the real database through the Firebase CLI's login.
+// A short-lived Google access token for a service account key (used on GitHub).
+async function serviceAccountToken(key) {
+  const part = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+  const iat = Math.floor(Date.now() / 1000)
+  const claims = { iss: key.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat, exp: iat + 600 }
+  const unsigned = `${part({ alg: 'RS256', typ: 'JWT' })}.${part(claims)}`
+  const assertion = `${unsigned}.${createSign('RSA-SHA256').update(unsigned).sign(key.private_key, 'base64url')}`
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Error(`Google refused the service account key: ${data.error_description ?? data.error}`)
+  return data.access_token
+}
+
+// Requests to Firestore: the emulator, or the real database through the Firebase CLI's login
+// (or a service account key).
 let liveClient = null
+let liveToken = null
 async function firestore(method, path, body) {
   if (!LIVE) return localRequest(method, `http://127.0.0.1:8080/v1/${path}`, body)
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    liveToken ??= await serviceAccountToken(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))
+    const res = await fetch(`https://firestore.googleapis.com/v1/${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${liveToken}`, 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(`Firestore said ${res.status}: ${data.error?.message ?? 'unknown error'}`)
+    return data
+  }
   if (!liveClient) {
     const require = createRequire(import.meta.url)
     const cli = join(execSync('npm root -g', { encoding: 'utf8' }).trim(), 'firebase-tools', 'lib')
@@ -78,7 +110,41 @@ const people = {
 
 // items: [name, price in baht, description, who added it (friends only)]
 // orders: person: [[quantity per item, in order], note, paid]
+// closes in the future = the menu is open
 const menus = [
+  {
+    id: 'mock-boba', owner: 'bee', title: 'Afternoon Boba',
+    description: 'Picking these up on my way back.',
+    created: -2 * HOUR, closes: 6 * HOUR,
+    items: [
+      ['Brown Sugar Milk Tea', 65, 'Less sweet is fine, add a note'],
+      ['Taro Milk Tea', 60, ''],
+      ['Lychee Green Tea', 55, ''],
+      ['Extra Pearls', 15, ''],
+    ],
+    orders: {
+      nok: [[1, 0, 0, 1], '50% sweet', false],
+      mint: [[0, 0, 2, 0], '', false],
+    },
+  },
+  {
+    id: 'mock-lunch', owner: 'test', title: 'Office Lunch ข้าวเที่ยง',
+    description: 'From the shop by the station. ปิดรับออเดอร์ก่อนเที่ยงนะ',
+    created: -3 * HOUR, closes: 1 * DAY,
+    items: [
+      ['ก๋วยเตี๋ยวเรือ', 58, 'หมูหรือเนื้อ เลือกได้'],
+      ['Khao Man Gai', 60, 'Poached chicken, ginger rice'],
+      ['Pad See Ew', 70, 'Wide noodles, egg, Chinese broccoli'],
+      ['Papaya Salad with Salted Crab', 65, ''],
+      ['Crispy Pork Belly on Rice', 80, ''],
+      ['Thai Iced Tea', 40, ''],
+    ],
+    orders: {
+      test: [[0, 0, 1, 0, 0, 0], '', false],
+      bee: [[0, 2, 0, 0, 0, 1], 'no cilantro', true],
+      krit: [[1, 0, 0, 0, 1, 0], '', false],
+    },
+  },
   {
     id: 'mock-friday-thai', owner: 'test', title: 'Friday Thai Lunch',
     description: 'Lunch for the group. Tell me how spicy in the note!',
@@ -259,8 +325,8 @@ async function add() {
     const visibility = m.visibility ?? 'public'
     put(`menus/${m.id}`, {
       ownerId: uid[m.owner], title: m.title, description: m.description, visibility,
-      status: 'closed', closesAt: at(m.closes),
-      friendsCanAddItems: m.friendsCanAddItems ?? true, createdAt: at(m.created), updatedAt: at(m.closes),
+      status: m.closes > 0 ? 'open' : 'closed', closesAt: at(m.closes),
+      friendsCanAddItems: m.friendsCanAddItems ?? true, createdAt: at(m.created), updatedAt: at(m.closes > 0 ? m.created : m.closes),
     })
     m.items.forEach(([name, baht, description, addedBy], position) =>
       put(`menus/${m.id}/items/item${position + 1}`, {
