@@ -10,10 +10,10 @@ export const alertVariants = cva(
     variants: {
       variant: {
         default: 'bg-card text-card-foreground',
-        muted: 'border-transparent bg-muted text-foreground',
-        destructive: 'border-destructive/30 bg-destructive/5 text-destructive',
-        warning: 'border-warning/30 bg-warning/10 text-warning',
-        success: 'border-success/25 bg-success/10 text-success',
+        muted: 'dots bg-card text-foreground',
+        destructive: 'border-destructive bg-card text-destructive',
+        warning: 'border-brand-foreground bg-pink text-brand-foreground',
+        success: 'border-brand-foreground bg-sky text-brand-foreground',
       },
     },
     defaultVariants: { variant: 'default' },

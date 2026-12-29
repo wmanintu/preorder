@@ -25,9 +25,9 @@ function open(toast) {
 </script>
 
 <template>
-  <!-- At the top: the bottom of the screen belongs to the order bar. -->
+  <!-- Under the top bar, so that stays clickable. The bottom of the screen belongs to the order bar. -->
   <div
-    class="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-3 sm:left-auto sm:w-96 sm:items-end"
+    class="pointer-events-none fixed inset-x-0 top-16 z-40 flex flex-col items-center gap-2 p-3 sm:left-auto sm:w-96 sm:items-end"
     aria-live="polite"
     aria-atomic="false"
   >
@@ -40,7 +40,7 @@ function open(toast) {
       <div
         v-for="t in toasts.items"
         :key="t.id"
-        class="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg border bg-popover py-1 pr-1 pl-4 text-sm text-popover-foreground shadow-lg"
+        class="pointer-events-auto flex w-full max-w-md items-start gap-3 border bg-popover py-1 pr-1 pl-4 text-sm text-popover-foreground shadow-hard-sm"
         role="status"
       >
         <component :is="lookOf(t).icon" class="mt-3 size-4 shrink-0" :class="lookOf(t).color" aria-hidden="true" />

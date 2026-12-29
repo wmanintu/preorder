@@ -19,7 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { ClipboardList, House, LogOut, User } from '@lucide/vue'
+import { ClipboardList, LogOut, User } from '@lucide/vue'
 
 useThemeStore() // applies the saved theme and follows the device in Auto mode
 
@@ -81,13 +81,13 @@ async function signOut() {
 </script>
 
 <template>
-  <nav v-if="route.name !== 'login'" class="border-b" aria-label="Main">
-    <div class="page flex h-14 items-center gap-1">
-      <Button as-child variant="ghost" class="-ml-3 text-muted-foreground aria-[current=page]:text-foreground">
-        <RouterLink :to="{ name: 'home' }"><House />Home</RouterLink>
+  <nav v-if="route.name !== 'login'" class="bg-band text-band-foreground dark:border-b" aria-label="Main">
+    <div class="page flex h-16 items-center gap-1">
+      <Button as-child variant="ghost" class="-ml-3 px-3 decoration-2 underline-offset-8 aria-[current=page]:underline">
+        <RouterLink :to="{ name: 'home' }">Home</RouterLink>
       </Button>
-      <Button v-if="authStore.user" as-child variant="ghost" class="text-muted-foreground aria-[current=page]:text-foreground">
-        <RouterLink :to="{ name: 'my-menus' }"><ClipboardList />My menus</RouterLink>
+      <Button v-if="authStore.user" as-child variant="ghost" class="px-3 decoration-2 underline-offset-8 aria-[current=page]:underline">
+        <RouterLink :to="{ name: 'my-menus' }">My menus</RouterLink>
       </Button>
 
       <ThemeToggle class="ml-auto" />
@@ -127,16 +127,16 @@ async function signOut() {
     </div>
   </nav>
   <!-- Login page: theme switch in the corner. -->
-  <div v-else class="absolute top-0 right-0 p-3">
+  <div v-else class="absolute top-0 right-0 p-3 text-band-foreground">
     <ThemeToggle />
   </div>
 
-  <main class="flex-[1_0_auto]">
+  <main class="flex-[1_0_auto]" :class="route.name === 'login' ? 'bg-band' : ''">
     <!-- Remount pages when someone signs in or out, so they reload with the right access. -->
     <RouterView v-if="pageAllowed" :key="authStore.user?.uid || 'guest'" />
   </main>
 
-  <footer class="mt-16 border-t">
+  <footer class="border-t" :class="route.name === 'login' ? '' : 'mt-16'">
     <div class="page flex flex-col gap-2 py-6 text-xs leading-relaxed text-muted-foreground">
       <span>© {{ year }} Wut Manintu</span>
       <span>

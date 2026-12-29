@@ -593,14 +593,14 @@ async function removeMyItem(item) {
 </script>
 
 <template>
-  <div class="page py-4 sm:py-6">
+  <div class="page pb-4 sm:pb-6">
     <!-- Back on the left; the creator's actions on the right. -->
-    <div class="flex items-center justify-between gap-2">
-      <Button as-child variant="ghost" size="sm" class="-ml-2.5 text-muted-foreground">
+    <div class="band flex items-center justify-between gap-2 py-2">
+      <Button as-child variant="ghost" size="sm" class="-ml-3">
         <RouterLink :to="{ name: 'home' }"><ArrowLeft />All menus</RouterLink>
       </Button>
       <div v-if="menu && isOwner" class="flex items-center gap-2">
-        <Button v-if="open" variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="closeNow">Stop orders</Button>
+        <Button v-if="open" variant="outline" size="sm" @click="closeNow">Stop orders</Button>
         <!-- Closed: take orders again, for a while or with no deadline -->
         <DropdownMenu v-else :modal="false">
           <DropdownMenuTrigger as-child>
@@ -659,8 +659,8 @@ async function removeMyItem(item) {
 
     <template v-else-if="menu">
       <!-- Header -->
-      <header class="mt-2 mb-5 flex flex-col gap-2">
-        <h1 class="text-2xl leading-tight font-semibold wrap-break-word">{{ menu.title }}</h1>
+      <header class="band mb-6 flex flex-col gap-3 pt-3 pb-7">
+        <h1 class="text-4xl leading-[1.1] font-medium tracking-[-0.03em] sm:text-5xl wrap-break-word">{{ menu.title }}</h1>
         <MenuCreator v-if="uid" :uid="menu.ownerId" :size="22" prefix="Created by" class="text-sm" />
         <p v-if="menu.description" class="max-w-prose wrap-break-word text-muted-foreground">{{ menu.description }}</p>
         <!-- Status row: is it open, and for how long. -->
@@ -710,7 +710,7 @@ async function removeMyItem(item) {
         <TabsList v-if="tabs.length">
           <TabsTrigger v-for="t in tabs" :key="t.id" :value="t.id">
             {{ t.label }}
-            <span v-if="t.id === 'people' && people.length" class="text-xs text-muted-foreground tabular-nums">{{ people.length }}</span>
+            <span v-if="t.id === 'people' && people.length" class="text-xs opacity-75">{{ people.length }}</span>
           </TabsTrigger>
         </TabsList>
 
@@ -727,7 +727,7 @@ async function removeMyItem(item) {
             </div>
           </div>
           <h2 class="section-title mt-6 mb-2">
-            Members <span class="font-normal text-muted-foreground tabular-nums">{{ membersSorted.length }}</span>
+            Members <span class="text-muted-foreground">{{ membersSorted.length }}</span>
           </h2>
           <p v-if="!membersSorted.length" class="text-sm text-muted-foreground">Nobody has joined yet.</p>
           <ul v-else class="list-panel">
@@ -747,7 +747,7 @@ async function removeMyItem(item) {
               v-for="item in items"
               :key="item.id"
               class="flex items-center gap-3 px-4 py-3 transition-colors"
-              :class="uid && qty[item.id] ? 'bg-primary/5' : ''"
+              :class="uid && qty[item.id] ? 'bg-brand/20 dark:bg-brand/10' : ''"
             >
               <div class="min-w-0 flex-1">
                 <!-- Only looking: name, dots, price, as on a printed menu. Ordering: the price sits under the name. -->
@@ -758,11 +758,11 @@ async function removeMyItem(item) {
                       {{ qty[item.id] }}×
                     </Badge>
                     <span class="leader" aria-hidden="true"></span>
-                    <span class="self-end font-medium tabular-nums">{{ formatMoney(item.priceCents) }}</span>
+                    <span class="self-end font-mono text-[0.9375rem] font-medium">{{ formatMoney(item.priceCents) }}</span>
                   </template>
                 </div>
                 <div v-if="item.description" class="text-sm wrap-break-word text-muted-foreground">{{ item.description }}</div>
-                <div v-if="uid && open" class="text-sm font-medium tabular-nums">{{ formatMoney(item.priceCents) }}</div>
+                <div v-if="uid && open" class="mt-0.5 font-mono text-sm font-medium">{{ formatMoney(item.priceCents) }}</div>
                 <div v-if="item.addedBy && uid" class="mt-0.5 flex items-center gap-1 text-xs">
                   <MenuCreator :uid="item.addedBy" :size="16" prefix="Added by" />
                   <!-- Items you added: edit or remove them here. -->
@@ -789,7 +789,7 @@ async function removeMyItem(item) {
           </Empty>
 
           <!-- Friends: add a missing item, or edit one you added -->
-          <form v-if="itemForm.open" novalidate class="mt-3 flex flex-col gap-3 rounded-xl border bg-card p-4" @submit.prevent="submitItem">
+          <form v-if="itemForm.open" novalidate class="mt-3 flex flex-col gap-3 border bg-card p-4 shadow-hard-sm" @submit.prevent="submitItem">
             <h3 class="font-medium">{{ itemForm.editingId ? 'Edit your item' : 'Add a missing item' }}</h3>
             <div class="flex gap-2">
               <Input ref="itemNameInput" v-model="itemForm.name" class="flex-1" placeholder="Item name" aria-label="Item name" maxlength="80" />
@@ -854,13 +854,13 @@ async function removeMyItem(item) {
                   <Button
                     v-else
                     variant="ghost"
-                    class="-mt-1.5 mb-1 -ml-3 max-w-[calc(100%+1.5rem)] justify-start text-muted-foreground"
+                    class="-mt-1.5 mb-1 -ml-3 max-w-[calc(100%+1.5rem)] justify-start font-sans text-sm tracking-normal normal-case"
                     :aria-label="note ? `Edit your note: ${note}` : undefined"
                     @click="openNote"
                   >
                     <MessageSquareText />
                     <span class="truncate">{{ note || 'Add a note' }}</span>
-                    <span v-if="note" class="text-primary">Edit</span>
+                    <span v-if="note" class="underline underline-offset-4">Edit</span>
                   </Button>
                 </template>
                 <p v-else-if="!open && myOrder?.note" class="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
@@ -869,11 +869,11 @@ async function removeMyItem(item) {
 
                 <div class="flex items-center gap-2">
                   <div class="mr-auto min-w-0">
-                    <div class="text-xl leading-tight font-semibold tabular-nums">{{ formatMoney(myTotal) }}</div>
+                    <div class="text-3xl leading-none font-medium tracking-[-0.04em] tabular-nums">{{ formatMoney(myTotal) }}</div>
                     <div class="text-sm text-muted-foreground" aria-live="polite">
                       {{ myItemCount ? `${myItemCount} item${myItemCount === 1 ? '' : 's'}` : 'Nothing added' }}
-                      <span v-if="dirty" class="whitespace-nowrap text-warning">not saved</span>
-                      <span v-else-if="myOrder && open" class="whitespace-nowrap text-success"><Check class="mb-0.5 inline size-3.5" /> saved</span>
+                      <span v-if="dirty" class="whitespace-nowrap font-medium text-warning">not saved</span>
+                      <span v-else-if="myOrder && open" class="whitespace-nowrap font-medium text-band-foreground"><Check class="mb-0.5 inline size-3.5" /> saved</span>
                     </div>
                   </div>
                   <template v-if="open">
@@ -897,7 +897,7 @@ async function removeMyItem(item) {
             <!-- Summary: same layout as Orders -->
             <div class="mb-3 flex items-center justify-between gap-3">
               <div>
-                <div class="text-xl leading-tight font-semibold tabular-nums">{{ formatMoney(grandTotal) }}</div>
+                <div class="text-3xl leading-none font-medium tracking-[-0.04em] tabular-nums">{{ formatMoney(grandTotal) }}</div>
                 <div class="text-sm text-muted-foreground">{{ totalQty }} {{ totalQty === 1 ? 'item' : 'items' }} to order</div>
               </div>
               <Button variant="outline" @click="copyShoppingList">
@@ -913,12 +913,12 @@ async function removeMyItem(item) {
             <ul class="list-panel">
               <li v-for="t in itemTotals" :key="t.id" class="flex items-start gap-3 px-4 py-3">
                 <!-- The count, big and first: this is what you read out when ordering -->
-                <span class="min-w-9 text-xl leading-6 font-semibold tabular-nums">{{ t.qty }}×</span>
+                <span class="min-w-9 bg-sky px-1.5 text-center font-mono text-lg leading-7 font-medium text-brand-foreground">{{ t.qty }}×</span>
                 <div class="min-w-0 flex-1">
                   <div class="flex gap-2">
                     <span class="min-w-0 font-medium wrap-break-word">{{ t.name }}</span>
                     <span class="leader" aria-hidden="true"></span>
-                    <span class="self-end font-medium tabular-nums">{{ formatMoney(t.amount) }}</span>
+                    <span class="self-end font-mono text-[0.9375rem] font-medium">{{ formatMoney(t.amount) }}</span>
                   </div>
                   <div v-if="t.qty > 1" class="text-sm text-muted-foreground tabular-nums">{{ formatMoney(t.amount / t.qty) }} each</div>
                 </div>
@@ -950,7 +950,7 @@ async function removeMyItem(item) {
             <div class="mb-4">
               <div class="flex items-end justify-between gap-3">
                 <div>
-                  <div class="text-xl leading-tight font-semibold tabular-nums">{{ formatMoney(grandTotal) }}</div>
+                  <div class="text-3xl leading-none font-medium tracking-[-0.04em] tabular-nums">{{ formatMoney(grandTotal) }}</div>
                   <div class="text-sm text-muted-foreground">{{ people.length }} {{ people.length === 1 ? 'person' : 'people' }}</div>
                 </div>
                 <div v-if="isOwner" class="text-right text-sm tabular-nums">
@@ -968,7 +968,7 @@ async function removeMyItem(item) {
                   <div class="flex items-center gap-2">
                     <span class="truncate font-medium">{{ nameOf(o) }}</span>
                     <Badge v-if="o.id === uid" variant="secondary">You</Badge>
-                    <span class="ml-auto font-semibold tabular-nums">{{ formatMoney(totalOf(o)) }}</span>
+                    <span class="ml-auto font-mono font-medium">{{ formatMoney(totalOf(o)) }}</span>
                   </div>
                   <div class="flex items-start justify-between gap-3">
                     <!-- One item per line, counts lined up in their own column -->
@@ -981,7 +981,7 @@ async function removeMyItem(item) {
                     <!-- Creator: tap to mark paid / unpaid -->
                     <label
                       v-if="isOwner"
-                      class="-mt-1 -mr-2 flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2 text-sm font-medium transition-colors hover:bg-accent md:h-9"
+                      class="-mt-1 -mr-2 flex h-11 shrink-0 cursor-pointer items-center gap-2 px-2 text-sm font-medium transition-colors hover:bg-accent md:h-9"
                       :class="o.paid ? 'text-success' : 'text-muted-foreground'"
                       :for="`paid-${o.id}`"
                     >

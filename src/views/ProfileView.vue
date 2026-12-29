@@ -97,11 +97,13 @@ async function toggleNotifications() {
 </script>
 
 <template>
-  <div class="page py-4 sm:py-6">
-    <Button as-child variant="ghost" size="sm" class="-ml-2.5 text-muted-foreground">
-      <RouterLink :to="{ name: 'home' }"><ArrowLeft />Home</RouterLink>
-    </Button>
-    <h1 class="mt-2 mb-6 text-2xl font-semibold">Your profile</h1>
+  <div class="page pb-4 sm:pb-6">
+    <div class="band mb-8 pt-2 pb-8">
+      <Button as-child variant="ghost" size="sm" class="-ml-3">
+        <RouterLink :to="{ name: 'home' }"><ArrowLeft />Home</RouterLink>
+      </Button>
+      <h1 class="display mt-3">Your profile</h1>
+    </div>
 
     <div class="flex flex-col gap-4">
       <Card>

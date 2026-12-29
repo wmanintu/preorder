@@ -148,9 +148,9 @@ async function removeTemplate(t) {
 </script>
 
 <template>
-  <div class="page py-6 sm:py-8">
-    <div class="mb-6 flex items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">My menus</h1>
+  <div class="page pb-6 sm:pb-8">
+    <div class="band mb-8 flex flex-wrap items-center justify-between gap-3 pt-6 pb-8">
+      <h1 class="display">My menus</h1>
       <NewMenuButton />
     </div>
 
@@ -161,8 +161,8 @@ async function removeTemplate(t) {
 
     <Tabs :model-value="tab" class="gap-6" @update:model-value="setTab">
       <TabsList class="sm:w-80">
-        <TabsTrigger value="menus">Menus<span class="text-xs text-muted-foreground tabular-nums">{{ menus.length }}</span></TabsTrigger>
-        <TabsTrigger value="templates">Templates<span class="text-xs text-muted-foreground tabular-nums">{{ templates.length }}</span></TabsTrigger>
+        <TabsTrigger value="menus">Menus<span class="text-xs opacity-75">{{ menus.length }}</span></TabsTrigger>
+        <TabsTrigger value="templates">Templates<span class="text-xs opacity-75">{{ templates.length }}</span></TabsTrigger>
       </TabsList>
 
       <!-- ===== Menus tab ===== -->
@@ -186,7 +186,7 @@ async function removeTemplate(t) {
 
         <template v-else-if="loaded.menus">
           <section>
-            <h2 class="section-title mb-3">Open <span class="font-normal text-muted-foreground tabular-nums">{{ openMenus.length }}</span></h2>
+            <h2 class="section-title mb-3">Open <span class="text-muted-foreground">{{ openMenus.length }}</span></h2>
             <ul v-if="openMenus.length" class="list-panel">
               <li v-for="m in openMenus" :key="m.id">
                 <RouterLink
@@ -208,9 +208,9 @@ async function removeTemplate(t) {
           </section>
 
           <section class="mt-10">
-            <h2 class="section-title mb-3 justify-between">
-              <span>Closed <span class="font-normal text-muted-foreground tabular-nums">{{ closedMenus.length }}</span></span>
-              <span v-if="unpaidCount" class="flex items-center gap-1.5 text-sm font-medium text-warning">
+            <h2 class="section-title mb-3">
+              <span>Closed <span class="text-muted-foreground">{{ closedMenus.length }}</span></span>
+              <span v-if="unpaidCount" class="ml-auto flex items-center gap-1.5 border border-brand-foreground bg-pink px-1.5 py-0.5 text-xs text-brand-foreground">
                 <Banknote class="size-4" />{{ plural(unpaidCount, 'order') }} not paid yet
               </span>
             </h2>

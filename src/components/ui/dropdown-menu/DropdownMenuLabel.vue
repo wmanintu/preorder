@@ -14,7 +14,7 @@ const forwarded = useForwardProps(delegatedProps)
 </script>
 
 <template>
-  <DropdownMenuLabel data-slot="dropdown-menu-label" v-bind="forwarded" :class="cn('px-2.5 py-1.5 text-xs font-medium text-muted-foreground', props.class)">
+  <DropdownMenuLabel data-slot="dropdown-menu-label" v-bind="forwarded" :class="cn('px-3 pt-2.5 pb-1.5 label-mono text-xs text-muted-foreground', props.class)">
     <slot />
   </DropdownMenuLabel>
 </template>

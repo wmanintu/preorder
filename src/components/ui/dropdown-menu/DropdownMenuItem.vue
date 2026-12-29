@@ -24,7 +24,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     v-bind="forwarded"
     :class="
       cn(
-        'relative flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive md:min-h-8 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg:not([class*=\'text-\'])]:text-muted-foreground data-[variant=destructive]:[&_svg]:text-destructive!',
+        'relative flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm outline-hidden select-none focus:bg-brand focus:text-brand-foreground focus:**:text-brand-foreground data-disabled:pointer-events-none data-disabled:opacity-50 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive md:min-h-9 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg:not([class*=\'text-\'])]:text-muted-foreground data-[variant=destructive]:[&_svg]:text-destructive!',
         props.class,
       )
     "

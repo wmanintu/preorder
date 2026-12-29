@@ -4,6 +4,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuthStore } from '../stores/auth'
 import { useNow } from '../composables/useNow'
+import PixelWordmark from '../components/PixelWordmark.vue'
 import DeadlineBadge from '../components/DeadlineBadge.vue'
 import AvatarStack from '../components/AvatarStack.vue'
 import MenuCreator from '../components/MenuCreator.vue'
@@ -157,9 +158,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="page py-6 sm:py-8">
-    <div class="mb-8 flex items-center justify-between gap-3">
-      <h1 class="min-w-0 text-2xl font-semibold wrap-break-word">Hi, {{ authStore.user?.displayName || 'there' }}</h1>
+  <div class="page pb-6 sm:pb-8">
+    <div class="band mb-8 flex flex-wrap items-end justify-between gap-x-3 gap-y-5 pt-3 pb-8 sm:pb-10">
+      <PixelWordmark class="mb-3 w-full sm:mb-6" />
+      <h1 class="display min-w-0 tracking-[-0.03em] wrap-break-word">Hi, {{ authStore.user?.displayName || 'there' }}</h1>
       <NewMenuButton v-if="uid" />
     </div>
 
@@ -184,18 +186,18 @@ onUnmounted(() => {
         </EmptyContent>
       </Empty>
       <!-- Open menus are what people come for: big cards, two across when there's room. -->
-      <ul v-else class="grid gap-3" :class="openMenus.length > 1 ? 'sm:grid-cols-2' : ''">
+      <ul v-else class="grid gap-5 pr-1.5" :class="openMenus.length > 1 ? 'sm:grid-cols-2' : ''">
         <li v-for="m in openMenus" :key="m.id" class="min-w-0">
           <RouterLink
             :to="{ name: 'menu', params: { id: m.id } }"
-            class="flex h-full flex-col rounded-xl border bg-card outline-none transition-colors hover:border-input focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="flex h-full flex-col border bg-card shadow-hard outline-none transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[8px_8px_0_var(--hard-shadow)] focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <div class="flex flex-1 flex-col gap-2 p-4">
               <div class="flex flex-wrap items-center gap-1.5">
                 <DeadlineBadge :menu="m" :now="now" />
                 <Badge v-if="m.visibility === 'private'" variant="outline"><Lock />Private</Badge>
               </div>
-              <h3 class="text-lg leading-snug font-semibold wrap-break-word">{{ m.title }}</h3>
+              <h3 class="text-2xl leading-tight font-medium tracking-[-0.025em] wrap-break-word">{{ m.title }}</h3>
               <p v-if="m.description" class="line-clamp-2 text-sm text-muted-foreground">{{ m.description }}</p>
               <p v-if="m.closesAt" class="text-sm text-muted-foreground">Closes {{ formatWhen(m.closesAt.toDate()) }}</p>
               <!-- Names and photos are for signed-in friends only. -->
@@ -209,10 +211,10 @@ onUnmounted(() => {
             </div>
             <!-- Your own order on this menu -->
             <template v-if="uid && m.id in myOrderByMenu">
-              <div v-if="myOrderSummary(m.id)" class="flex items-center gap-2 border-t px-4 py-3 text-sm text-success">
+              <div v-if="myOrderSummary(m.id)" class="flex items-center gap-2 border-t border-brand-foreground bg-brand px-4 py-3 text-sm text-brand-foreground">
                 <CircleCheck class="size-4 shrink-0" />
                 <span class="min-w-0 truncate">You: {{ myOrderSummary(m.id).lines }}</span>
-                <span class="ml-auto shrink-0 font-semibold tabular-nums">{{ myOrderSummary(m.id).total }}</span>
+                <span class="ml-auto shrink-0 font-mono font-medium">{{ myOrderSummary(m.id).total }}</span>
               </div>
               <div v-else class="border-t px-4 py-3 text-sm text-muted-foreground">You haven't ordered yet</div>
             </template>
@@ -245,7 +247,7 @@ onUnmounted(() => {
             <!-- Your own order, and whether you've paid (not on your own menu) -->
             <span v-if="uid && myOrderSummary(m.id)" class="flex items-center gap-2">
               <span class="min-w-0 truncate">You: {{ myOrderSummary(m.id).lines }}</span>
-              <span class="ml-auto shrink-0 font-medium tabular-nums">{{ myOrderSummary(m.id).total }}</span>
+              <span class="ml-auto shrink-0 font-mono font-medium">{{ myOrderSummary(m.id).total }}</span>
               <template v-if="m.ownerId !== uid">
                 <Badge v-if="myOrderByMenu[m.id].paid" variant="success">Paid</Badge>
                 <Badge v-else variant="warning">Not paid yet</Badge>

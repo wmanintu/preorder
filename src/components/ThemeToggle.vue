@@ -12,7 +12,7 @@ const label = computed(() => `Switch to ${next.value} theme`)
 </script>
 
 <template>
-  <Button variant="ghost" size="icon" class="text-muted-foreground" :aria-label="label" :title="label" @click="theme.toggle()">
+  <Button variant="ghost" size="icon" :aria-label="label" :title="label" @click="theme.toggle()">
     <Moon v-if="next === 'dark'" />
     <Sun v-else />
   </Button>

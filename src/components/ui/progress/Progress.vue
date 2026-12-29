@@ -16,10 +16,10 @@ const forwarded = useForwardProps(delegatedProps)
 </script>
 
 <template>
-  <ProgressRoot data-slot="progress" v-bind="forwarded" :class="cn('relative h-2 w-full overflow-hidden rounded-full bg-muted', props.class)">
+  <ProgressRoot data-slot="progress" v-bind="forwarded" :class="cn('relative h-4 w-full overflow-hidden border dots bg-card', props.class)">
     <ProgressIndicator
       data-slot="progress-indicator"
-      class="size-full flex-1 bg-primary transition-transform"
+      class="size-full flex-1 border-r bg-brand transition-transform"
       :style="`transform: translateX(-${100 - (props.modelValue ?? 0)}%);`"
     />
   </ProgressRoot>

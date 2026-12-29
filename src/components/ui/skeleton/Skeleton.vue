@@ -7,5 +7,5 @@ const props = defineProps({
 </script>
 
 <template>
-  <div data-slot="skeleton" :class="cn('animate-pulse rounded-md bg-muted', props.class)" />
+  <div data-slot="skeleton" :class="cn('animate-pulse rounded-md dots bg-muted', props.class)" />
 </template>

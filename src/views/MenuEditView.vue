@@ -194,11 +194,13 @@ async function submit() {
 </script>
 
 <template>
-  <div class="page py-4 sm:py-6">
-    <Button as-child variant="ghost" size="sm" class="-ml-2.5 text-muted-foreground">
-      <RouterLink :to="backLink"><ArrowLeft />Back</RouterLink>
-    </Button>
-    <h1 class="mt-2 mb-6 text-2xl font-semibold">{{ isEdit ? 'Edit menu' : 'New menu' }}</h1>
+  <div class="page pb-4 sm:pb-6">
+    <div class="band mb-8 pt-2 pb-8">
+      <Button as-child variant="ghost" size="sm" class="-ml-3">
+        <RouterLink :to="backLink"><ArrowLeft />Back</RouterLink>
+      </Button>
+      <h1 class="display mt-3">{{ isEdit ? 'Edit menu' : 'New menu' }}</h1>
+    </div>
 
     <div v-if="loading" class="flex flex-col gap-4" role="status" aria-label="Loading">
       <Skeleton class="h-11" />
@@ -283,7 +285,7 @@ async function submit() {
           </li>
           <li v-if="!form.items.length" class="py-4 text-sm text-muted-foreground">No items yet.</li>
         </ul>
-        <Button type="button" variant="outline" class="mt-1 w-full border-dashed" @click="addItem"><Plus />Add item</Button>
+        <Button type="button" variant="outline" class="mt-1 w-full" @click="addItem"><Plus />Add item</Button>
       </section>
 
       <!-- 3. Settings: one row each, the control on the right -->
@@ -298,7 +300,7 @@ async function submit() {
                 v-for="v in visibilityChoices"
                 :key="v.value"
                 :for="`vis-${v.value}`"
-                class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors hover:bg-accent/60 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
+                class="flex cursor-pointer items-start gap-3 border p-3 transition-colors hover:bg-accent/60 has-data-[state=checked]:border-brand-foreground has-data-[state=checked]:bg-brand has-data-[state=checked]:text-brand-foreground has-data-[state=checked]:[--input:#202020] has-data-[state=checked]:[--muted-foreground:#4a4a1c] has-data-[state=checked]:[--primary:#202020]"
               >
                 <RadioGroupItem :id="`vis-${v.value}`" :value="v.value" class="mt-0.5" />
                 <span>

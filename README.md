@@ -66,5 +66,5 @@ Email/Password providers) and create the Firestore database.
 - `src/router/index.js` - pages and the signed-in guard
 - `src/views/` - pages
 - `src/components/` - shared pieces of the app; `src/components/ui/` - shadcn-vue components
-- `src/style.css` - theme colors for light and dark (CSS variables)
+- `src/style.css` - the look (yellow and ink, square boxes, hard shadows) and theme colors for light and dark (CSS variables)
 - `firestore.rules` - who can read and write what, including the order deadline

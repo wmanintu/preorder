@@ -20,13 +20,13 @@ async function typed(event) {
 
 <template>
   <div
-    class="flex shrink-0 items-center rounded-lg border border-input transition-colors"
-    :class="modelValue ? 'border-primary bg-primary/10' : ''"
+    class="flex shrink-0 items-center border transition-colors"
+    :class="modelValue ? 'border-brand-foreground bg-brand text-brand-foreground' : 'border-input bg-card'"
   >
     <Button
       variant="ghost"
       size="icon"
-      class="hover:bg-primary/10"
+      class="hover:bg-foreground/10"
       :disabled="!modelValue"
       :aria-label="`Fewer ${name}`"
       @click="emit('update:modelValue', modelValue - 1)"
@@ -34,8 +34,8 @@ async function typed(event) {
       <Minus />
     </Button>
     <input
-      class="no-spin h-11 w-8 rounded-sm bg-transparent text-center text-base tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9"
-      :class="modelValue ? 'font-semibold text-foreground' : 'text-muted-foreground'"
+      class="no-spin h-11 w-8 bg-transparent font-mono text-center text-base tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-10"
+      :class="modelValue ? 'font-medium' : 'text-muted-foreground'"
       type="number"
       min="0"
       max="99"
@@ -48,7 +48,7 @@ async function typed(event) {
     <Button
       variant="ghost"
       size="icon"
-      class="text-primary hover:bg-primary/10 hover:text-primary"
+      class="hover:bg-foreground/10"
       :aria-label="`More ${name}`"
       @click="emit('update:modelValue', modelValue + 1)"
     >

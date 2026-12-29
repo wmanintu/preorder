@@ -15,7 +15,7 @@ const forwarded = useForwardProps(delegatedProps)
 </script>
 
 <template>
-  <TabsList data-slot="tabs-list" v-bind="forwarded" :class="cn('inline-flex h-12 w-full items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground md:h-10', props.class)">
+  <TabsList data-slot="tabs-list" v-bind="forwarded" :class="cn('inline-flex h-12 w-full items-center justify-center divide-x divide-border border bg-card text-foreground md:h-11', props.class)">
     <slot />
   </TabsList>
 </template>

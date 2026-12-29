@@ -29,12 +29,12 @@ const sorted = computed(() => [...templates.value].sort((a, b) => a.title.locale
 
 <template>
   <div class="flex shrink-0" role="group" aria-label="New menu">
-    <Button as-child class="rounded-r-none">
+    <Button as-child class="rounded-r-none pr-3">
       <RouterLink :to="{ name: 'menu-new' }"><Plus />New menu</RouterLink>
     </Button>
     <DropdownMenu :modal="false">
       <DropdownMenuTrigger as-child>
-        <Button size="icon" class="rounded-l-none border-l border-primary-foreground/25" aria-label="More ways to start a menu">
+        <Button size="icon" class="rounded-l-none border-l-primary-foreground/50" aria-label="More ways to start a menu">
           <ChevronDown />
         </Button>
       </DropdownMenuTrigger>
@@ -51,7 +51,7 @@ const sorted = computed(() => [...templates.value].sort((a, b) => a.title.locale
             <span class="text-xs whitespace-nowrap text-muted-foreground">{{ t.items.length }} item{{ t.items.length === 1 ? '' : 's' }}</span>
           </RouterLink>
         </DropdownMenuItem>
-        <p v-if="!sorted.length" class="px-2.5 pb-2 text-sm text-muted-foreground">No templates yet. Save a menu as a template to reuse it.</p>
+        <p v-if="!sorted.length" class="px-3 pb-3 text-sm text-muted-foreground">No templates yet. Save a menu as a template to reuse it.</p>
         <DropdownMenuSeparator />
         <DropdownMenuItem as-child>
           <RouterLink :to="{ name: 'my-menus' }"><ClipboardList />My menus</RouterLink>

@@ -1,4 +1,5 @@
 <script setup>
+import PixelWordmark from '../components/PixelWordmark.vue'
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -88,10 +89,11 @@ function submit() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-20 sm:pt-24">
-    <Card>
+  <div class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-20 pb-16 sm:pt-24">
+    <PixelWordmark class="text-band-foreground" />
+    <Card class="shadow-hard">
       <CardContent class="flex flex-col gap-5">
-        <h1 class="text-2xl font-semibold">{{ mode === 'signup' ? 'Create an account' : mode === 'reset' ? 'Reset your password' : 'Sign in' }}</h1>
+        <h1 class="text-3xl font-medium tracking-[-0.04em]">{{ mode === 'signup' ? 'Create an account' : mode === 'reset' ? 'Reset your password' : 'Sign in' }}</h1>
 
         <!-- Forgot password -->
         <template v-if="mode === 'reset'">
@@ -159,7 +161,7 @@ function submit() {
         </template>
       </CardContent>
     </Card>
-    <Button as-child variant="ghost" class="self-center text-muted-foreground">
+    <Button as-child variant="ghost" class="mt-3 self-center text-band-foreground">
       <RouterLink to="/"><ArrowLeft />Just browsing? See open menus</RouterLink>
     </Button>
   </div>

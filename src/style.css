@@ -4,62 +4,83 @@
 /* `dark:` follows the .dark class on <html> (set by index.html and src/stores/theme.js). */
 @custom-variant dark (&:is(.dark *));
 
-/* shadcn neutral, with one accent: pandan green. Green always means "go" here (order, open,
-   paid), amber means "needs attention", red means "stops or removes something". */
+/* Blacksmith-inspired: electric yellow, near-black ink, thin ink lines, square boxes, pill buttons
+   and hard shadows. Ink on yellow is the main button; yellow fills mean "chosen" or "paid", pink
+   means "needs attention", sky blue is a plain highlight. In the dark theme yellow and ink swap. */
 :root {
   color-scheme: light;
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.44 0.1 150);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.965 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.965 0 0);
-  --muted-foreground: oklch(0.49 0 0);
-  --accent: oklch(0.965 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.53 0.21 27);
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.44 0.1 150);
-  --warning: oklch(0.48 0.105 65);
-  --border: oklch(0.915 0 0);
-  --input: oklch(0.655 0 0); /* 3:1 against the page, so boxes are easy to find */
-  --ring: oklch(0.55 0.11 150);
+  --band: #f0fb29; /* the bar, page headers and the order bar */
+  --band-foreground: #202020;
+  --band-muted: #4a4a1c; /* quieter text on the band */
+  --brand: #f0fb29;
+  --brand-foreground: #202020;
+  --sky: #aee3fd;
+  --pink: #ffd6d6;
+  --background: #f5f5f5;
+  --foreground: #202020;
+  --card: #fdfdfd;
+  --card-foreground: #202020;
+  --popover: #fdfdfd;
+  --popover-foreground: #202020;
+  --primary: #202020;
+  --primary-foreground: #f0fb29;
+  --secondary: #e6e6e6;
+  --secondary-foreground: #202020;
+  --muted: #e6e6e6;
+  --muted-foreground: #555555;
+  --accent: #e9e9e9;
+  --accent-foreground: #202020;
+  --destructive: #b3201f;
+  --destructive-foreground: #ffffff;
+  --success: #202020;
+  --warning: #a32a12;
+  --border: #202020;
+  --input: #202020;
+  --ring: #202020;
+  --hard-shadow: #202020;
 }
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.195 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.215 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.74 0.125 148);
-  --primary-foreground: oklch(0.18 0.03 150);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.735 0 0);
-  --accent: oklch(0.285 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.72 0.17 23);
-  --destructive-foreground: oklch(0.17 0.03 23);
-  --success: oklch(0.74 0.125 148);
-  --warning: oklch(0.81 0.125 78);
-  --border: oklch(0.3 0 0);
-  --input: oklch(0.53 0 0);
-  --ring: oklch(0.68 0.12 148);
+  --band: #202020;
+  --band-foreground: #f0fb29;
+  --band-muted: #bdbdbd;
+  --background: #131313;
+  --foreground: #f5f5f5;
+  --card: #1b1b1b;
+  --card-foreground: #f5f5f5;
+  --popover: #202020;
+  --popover-foreground: #f5f5f5;
+  --primary: #f0fb29;
+  --primary-foreground: #202020;
+  --secondary: #333333;
+  --secondary-foreground: #f5f5f5;
+  --muted: #2c2c2c;
+  --muted-foreground: #b4b4b4;
+  --accent: #323232;
+  --accent-foreground: #f5f5f5;
+  --destructive: #ff8a80;
+  --destructive-foreground: #202020;
+  --success: #f0fb29;
+  --warning: #ffb3a3;
+  --border: #5c5c5c;
+  --input: #858585;
+  --ring: #f0fb29;
+  --hard-shadow: #000000;
 }
 
 @theme inline {
-  /* Anuphan covers Thai and Latin in one design, so mixed menus read as one language. */
-  --font-sans: 'Anuphan Variable', 'Noto Sans Thai', 'Leelawadee UI', Thonburi, ui-sans-serif, system-ui, sans-serif;
+  /* Plex Sans Thai is drawn to match Plex Sans, so mixed menus read as one language. */
+  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans Thai', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Sans Thai', ui-monospace, monospace;
+
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-band-muted: var(--band-muted);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-sky: var(--sky);
+  --color-pink: var(--pink);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -83,10 +104,16 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Boxes are square; buttons and avatars are fully round (rounded-full). */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+
+  /* Solid offset shadows, no blur. */
+  --shadow-hard-sm: 3px 3px 0 var(--hard-shadow);
+  --shadow-hard: 6px 6px 0 var(--hard-shadow);
 }
 
 @layer base {
@@ -115,19 +142,47 @@
   @apply mx-auto w-full max-w-3xl px-4;
 }
 
-/* A bordered list: one box, rows separated by thin lines. */
-@utility list-panel {
-  @apply divide-y overflow-hidden rounded-xl border bg-card;
+/* Small capital labels in the typewriter face. For the app's own words, not what people type. */
+@utility label-mono {
+  @apply font-mono font-medium tracking-[0.03em] uppercase;
 }
 
-/* A small section heading above a list. */
+/* The app's own big headings. */
+@utility display {
+  @apply text-4xl leading-none font-medium tracking-[-0.05em] sm:text-5xl;
+}
+
+/* A colored header that runs edge to edge while its content stays in the page column. */
+@utility band {
+  @apply bg-band text-band-foreground;
+  --muted-foreground: var(--band-muted);
+  box-shadow: 0 0 0 100vmax var(--band);
+  clip-path: inset(0 -100vmax);
+}
+
+/* Fine dot grid. */
+@utility dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--foreground) 45%, transparent) 0.6px, transparent 0.8px);
+  background-size: 5px 5px;
+}
+
+/* A bordered list: one box, rows separated by thin lines. */
+@utility list-panel {
+  @apply divide-y divide-border border bg-card;
+}
+
+/* "/ TITLE" under a rule, above a list. */
 @utility section-title {
-  @apply flex min-h-8 items-center gap-2 text-base font-semibold;
+  @apply label-mono flex min-h-8 items-center gap-2 border-t pt-3 text-sm;
+  &::before {
+    content: '/' / '';
+  }
 }
 
 /* The order / save bar: edge to edge on phones, as wide as the page column otherwise. */
 @utility bottom-bar {
-  @apply sticky bottom-0 z-10 -mx-4 border-t bg-background px-4 py-3 sm:mx-0 sm:rounded-t-xl sm:border sm:shadow-[0_-4px_12px_rgb(0_0_0/0.06)] dark:bg-card;
+  @apply sticky bottom-0 z-10 -mx-4 border-t bg-band px-4 py-3 text-band-foreground sm:mx-0 sm:border;
+  --muted-foreground: var(--band-muted);
 }
 
 /* Dots between a name and its price, as on a printed menu. */
@@ -135,7 +190,7 @@
   @apply min-w-4 flex-1 self-end;
   height: 0.3em;
   margin-bottom: 0.42em;
-  background: radial-gradient(circle, var(--input) 0.7px, transparent 1.1px) right bottom / 6px 4px repeat-x;
+  background: radial-gradient(circle, var(--muted-foreground) 0.7px, transparent 1.1px) right bottom / 6px 4px repeat-x;
 }
 
 /* Number boxes without the browser up/down arrows (quantities have − and + buttons; prices don't need them). */
