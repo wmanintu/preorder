@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: Add or remove the mock data
+        description: Add or remove the mock data, or only check the key
         type: choice
-        options: [add, remove]
+        options: [add, remove, check]
         default: add
 
 permissions:
@@ -30,6 +30,8 @@ jobs:
         run: |
           if [ "$ACTION" = remove ]; then
             node scripts/seed.mjs --live --remove
+          elif [ "$ACTION" = check ]; then
+            node scripts/seed.mjs --live --check
           else
             node scripts/seed.mjs --live
           fi

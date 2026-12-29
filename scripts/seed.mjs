@@ -363,7 +363,15 @@ async function add() {
   if (!LIVE) console.log('Sign in as tester@example.test (the password is in the README).')
 }
 
-;(REMOVE ? remove() : add()).catch((err) => {
+// --live --check: which kind of key GitHub is using, and can it reach the database? Changes nothing.
+async function check() {
+  const { client_email: account = '' } = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}')
+  console.log(`Key belongs to github-deploy: ${account.startsWith('github-deploy@') ? 'yes' : 'NO, another account'}`)
+  await firestore('GET', `${DB}/menus?pageSize=1`)
+  console.log('Database access: yes')
+}
+
+;(process.argv.includes('--check') ? check() : REMOVE ? remove() : add()).catch((err) => {
   if (err.cause?.code === 'ECONNREFUSED') console.error('The emulators are not running. Start them first: npm.cmd run emulators')
   else console.error(err.message)
   process.exitCode = 1
